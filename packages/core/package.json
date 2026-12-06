@@ -1,0 +1,9 @@
+{
+  "name": "pygmy-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "pygmy core: tree, view, tail, budget, compactor, store, turn planning and settings. No agent-specific code.",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "test": "env -u NODE_OPTIONS node --experimental-strip-types --test 'test/*.test.ts'" }
+}

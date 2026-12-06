@@ -1,0 +1,29 @@
+# Terminology
+
+- chat — the one never-ending conversation of a repository (a subdirectory or git worktree maps to its repo's chat). Stored under `chats/<slug>/` (daemon) or `~/.pi/agent/unii/<slug>/` (pi).
+- message — one logged item with a kind and text; append-only, never rewritten.
+- kind — `user`, `unii` (the assistant; rendered with the lowercase `agentName` label), `tool`, `echo` (a tool result), `work` (an agent's report), `note` (session markers, imported memories).
+- leaf — the summary line (at most 512 bytes) of one message.
+- merge — the summary line of two sibling nodes; nodes are addressed `id+n` (`n` a power of 2, `id` a multiple of `n`).
+- tree — all leaves and merges of a chat (`packages/core/src/tree.ts:36`).
+- view — the summary lines sent to the model inside `<chat>`, merged down to `viewLowKb` when it passes `viewHighKb`.
+- tail — the newest messages verbatim inside `<recent>`; frozen in blocks between cuts (stepped tail) so the prompt cache stays warm.
+- tail jump — the tail start moving forward; costs one cache write of everything after the view.
+- pin — a message kept visible in `<pinned>`; at most 20 pins and 8 KB.
+- zoom — recall: the children of a node, or one message in pages.
+- docs map — `<repo>/mina/mina-map.md`, shown above the chat when it exists (cap 16 KB).
+- turn — one user message and the model calls that answer it; the context is planned once per turn and frozen for its tool loop.
+- planTurn — the pure function that builds a turn's blocks or says why it cannot (`packages/core/src/turn-plan.ts:72`).
+- fallback — the newest messages that fit the window, sent when the daemon does not answer or the plan does not fit.
+- fail open — on any pygmy failure the client still gets a valid request (fallback or unchanged), never an error from pygmy.
+- anchor — the last call's real token count, used to budget the next turn.
+- bytes per token — calibrated ratio between rendered bytes and tokens (`packages/core/src/budget.ts:90`).
+- profile — a named set of settings (`default`, `lean`, `deep`, or user-defined).
+- layer — where a setting value comes from: flag, env, repo (`.pygmy.json`), user (`~/.pygmy/config.json`), default.
+- compactor — the background worker that builds leaves and merges with the summarizer model.
+- upstream — the Anthropic API base URL the proxy forwards to and the compactor calls.
+- split mode — pi only: a resumed pi session keeps its old history as pi sent it and adds unii after a boundary.
+- pi-unii — the original pi extension; the parity reference for this repo.
+- parity tests — tests that compare pygmy's rendered text, summarizer requests and files with pi-unii byte for byte.
+- phase B gate — `scripts/phase-b-gate.mjs`: pi-unii's own suite run against `packages/core`.
+- proxy gate — the check that decides whether a `/v1/messages` call is a main-loop call to rewrite.

@@ -1,0 +1,20 @@
+{
+  "name": "pygmy-marmoset",
+  "version": "0.1.0",
+  "license": "MIT",
+  "author": "Stanislav Hiznicenco",
+  "repository": { "type": "git", "url": "git+https://github.com/stanislavhi/pygmy.git" },
+  "homepage": "https://github.com/stanislavhi/pygmy#readme",
+  "bugs": { "url": "https://github.com/stanislavhi/pygmy/issues" },
+  "private": true,
+  "type": "module",
+  "description": "pygmy: one chat per repo that never ends. A local daemon keeps a summary tree and a verbatim tail; agents (Claude Code through a proxy) read it.",
+  "workspaces": ["packages/*"],
+  "bin": { "pygmy": "packages/daemon/src/cli.ts" },
+  "engines": { "node": ">=22.6" },
+  "scripts": {
+    "test": "env -u NODE_OPTIONS node --experimental-strip-types --test 'packages/*/test/*.test.ts' 'adapters/*/test/*.test.ts'",
+    "gate:phase-b": "env -u NODE_OPTIONS node scripts/phase-b-gate.mjs",
+    "live-check": "bash scripts/live-check.sh"
+  }
+}

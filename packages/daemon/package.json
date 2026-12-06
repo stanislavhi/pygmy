@@ -1,0 +1,9 @@
+{
+  "name": "pygmy-daemon",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "pygmy daemon, Claude Code proxy and the `pygmy` CLI.",
+  "bin": { "pygmy": "src/cli.ts" },
+  "scripts": { "test": "env -u NODE_OPTIONS node --experimental-strip-types --test 'test/*.test.ts'" }
+}

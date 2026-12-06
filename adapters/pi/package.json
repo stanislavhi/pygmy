@@ -1,0 +1,18 @@
+{
+  "name": "pygmy-pi",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The pi extension of pygmy: pi-unii's commands, flags and tools on packages/core. In process, no daemon. Replaces the pi-unii folder.",
+  "keywords": ["pi-package"],
+  "pi": {
+    "extensions": ["./src/index.ts"]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-agent-core": "*",
+    "@earendil-works/pi-ai": "*",
+    "@earendil-works/pi-coding-agent": "*",
+    "typebox": "*"
+  },
+  "scripts": { "test": "env -u NODE_OPTIONS node --experimental-strip-types --test 'test/*.test.ts'" }
+}
