@@ -14,7 +14,6 @@
   "engines": { "node": ">=22.6" },
   "scripts": {
     "test": "env -u NODE_OPTIONS node --experimental-strip-types --test 'packages/*/test/*.test.ts' 'adapters/*/test/*.test.ts'",
-    "gate:phase-b": "env -u NODE_OPTIONS node scripts/phase-b-gate.mjs",
     "live-check": "bash scripts/live-check.sh"
   }
 }

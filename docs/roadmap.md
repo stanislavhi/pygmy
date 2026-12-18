@@ -65,7 +65,7 @@ Code changes needed for more formats:
 
 | | TypeScript (current) | Rust |
 |---|---|---|
-| Core shared with pi | one implementation; pi extensions must be TS | second core, every fix twice; `buildTurn` copy already needed a parity test |
+| Core shared with pi | one implementation; pi extensions must be TS | second core, every fix twice |
 | Tests | all in TS | rewrite needed |
 | Bottleneck | network: Opus calls of seconds, Haiku p50 ~1.7 s, p95 ~10 s; proxy parses a few hundred KB of JSON per call | same network bound |
 | Bugs found so far | API rules, cache order, keys, auth; not memory or type errors | would not have prevented them |
@@ -88,8 +88,6 @@ Code changes needed for more formats:
 - Carried reminders sit inside `<recent>` (before `</recent>\nnow:`); the model reads them as transcript. Clearer after `</recent>`.
 - `proxy.ts:429`: the no-fit fallback uses a flag/env-raised window; a fallback has no alternatives, so a too-long 400 goes straight to Claude Code. Use `Math.min(window, modelWindow)` as at `:415`.
 - `checkOverrides` (`settings.ts:211-214`) calls `checkValues` without `layer`/`ignored`; works only because repo-only branches never run there.
-- Parity scenario 2 of the daemon compared loosely: fixed (concurrency 1, one append per message, each settled before the next; strict compare of every summarizer request, `m`/`q`). Budgets equal pi-unii's only when the client passes the same fixed bytes (`TOOLS_ALLOWANCE`) and pi has no prefix.
-- The phase B gate re-exports only `core/*.ts`; the io, split mode, `prefixKb`, `limitCompaction`, the pi-ai types and pi's store paths are exercised by `adapters/pi/test` instead (which runs on `packages/core/src/io`).
 - `ChatHandle` takes a `planTurn` test seam (used to test the budget callback).
 - `turnKb` over 768 is rejected from a flag, env or user file, and clamped in the repo file.
 - Proxy restart between an unanswered turn and its answered resume can store that user message twice (pending-to-real key map is in memory).
@@ -108,8 +106,7 @@ Code changes needed for more formats:
 - Retry chain: a 400 on the first attempt can cost up to 2 extra upstream calls until the per-repo switch.
 - Start lock can have two holders, so two daemons can race for `daemon.sock`: CI on macOS (2026-11-27) failed `S-3: concurrent takers in separate processes` (`packages/daemon/test/startup.test.ts:173`) with `holder 10 overlapped`; the same code passed 5 other runs. Likely path in `takeStartLock` (`packages/daemon/src/startlock.ts:40`): when the holder releases between a waiter's failed `linkSync` and its `pidIn`, the read fails, `young` is false (file gone), so the waiter treats the lock as stale and renames whatever lock is at the path by then, a new holder's; if a third process links in before the waiter links it back, the link-back fails with EEXIST and the new holder loses its lock without knowing. Fix direction: when the lock is gone, retry the link at once instead of the stale path; compare the inode before and after the rename.
 - pi adapter loads straight from the working tree (`adapters/pi/src` imports `../../../packages/core/src`, pi loads with `moduleCache: false`): any core edit changes a pi that loads the adapter from that working copy on its next session. Load it from a worktree of a tag.
-- `adapters/pi/test/parity.test.ts:20,33,47` and `store-compat.test.ts:144,149` skip silently when pi-unii is missing; add a `PYGMY_REQUIRE_PARITY=1` mode that fails instead.
-- After a wait, `planTurn` re-runs the early budget check with real leaf sizes (`session.ts:698`, `turn-plan.ts:122`): stricter than pi-unii, never looser. No test covers "early check fails only after the wait".
+- After a wait, `planTurn` re-runs the early budget check with real leaf sizes (`session.ts:698`, `turn-plan.ts:122`): stricter than pi-unii at the fork, never looser. No test covers "early check fails only after the wait".
 - `io/llm.ts` `LlmReply` lacks `errorMessage`/`stopReason`; `adapters/pi/src/llm.ts:25,30` casts with `as any`.
 - Cross-chat recall (pi adapter): when this repo's chat is locked by another pi, `zoom` with `chat` = the own slug returns the inactive text, though the read-only reader could serve it.
 - Cross-chat recall: every signature change re-reads and parses all day files of that chat (no incremental append); a zoom into a live 10 MB chat can parse main and tree on each call.

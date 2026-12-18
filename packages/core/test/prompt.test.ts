@@ -5,12 +5,12 @@ import { UNII_PROMPT, leafTask, mergeTask, promptFor, tooLong } from "../src/pro
 
 const h = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 16);
 const SEARCH = 'notes search "{q}" --json';
-const PARITY = { agentName: "Unii", docs: true, historySearch: "", crossChat: true };
+const UNII = { agentName: "Unii", docs: true, historySearch: "", crossChat: true };
 
-// hashes of the texts as pi-unii has them (the prompt without pi-unii's history-search line; that line is checked against pi-unii itself in the parity tests)
-test("with the parity settings the prompt and the task texts are byte-identical to pi-unii's", () => {
-  assert.equal(h(promptFor(PARITY)), "58bf33617cb59ed3");
-  assert.equal(promptFor(PARITY), UNII_PROMPT);
+// hashes pin the texts: a change to the prompt or the task texts must update them on purpose
+test("the prompt (agent Unii) and the task texts match their pinned hashes", () => {
+  assert.equal(h(promptFor(UNII)), "58bf33617cb59ed3");
+  assert.equal(promptFor(UNII), UNII_PROMPT);
   assert.equal(h(leafTask(3, "unii", "hello")), "702f93076f4ab575");
   assert.equal(h(mergeTask("0+1", "1+1", "a", "b", 0, 1)), "4f95244875c10331");
   assert.equal(h(tooLong(600, "x".repeat(700))), "8ef272f21726e5a0");
@@ -28,8 +28,8 @@ test("the name replaces every Unii and unii; the label is the lowercase name", (
 });
 
 test("the docs sentence is there only when a docs map is loaded; nothing else changes", () => {
-  const on = promptFor({ ...PARITY, docs: true });
-  const off = promptFor({ ...PARITY, docs: false });
+  const on = promptFor({ ...UNII, docs: true });
+  const off = promptFor({ ...UNII, docs: false });
   const sentence = "The repo's docs (mina/, its map is shown above the chat when present) are the current state:\nwhat is true now. ";
   assert.ok(on.includes(sentence));
   assert.ok(!off.includes("mina/") && !off.includes("The repo's docs"));
@@ -38,7 +38,7 @@ test("the docs sentence is there only when a docs map is loaded; nothing else ch
 
 test("the history search line is a setting: the template with {q} as <phrase>, or omitted when empty", () => {
   const sentence = (cmd: string) => ` For history before this chat,\n  other repos, or an exact phrase zoom did not find, use \`${cmd}\` via bash.`;
-  const plain = { ...PARITY, crossChat: false, historySearch: SEARCH };
+  const plain = { ...UNII, crossChat: false, historySearch: SEARCH };
   const base = promptFor({ ...plain, historySearch: "" });
   assert.ok(!base.includes("notes search") && !base.includes("For history before this chat"));
   assert.equal(promptFor(plain), base.replace("guess or ask.", "guess or ask." + sentence('notes search "<phrase>" --json')));
@@ -48,13 +48,13 @@ test("the history search line is a setting: the template with {q} as <phrase>, o
 
 test("crossChat is a setting: the chats sentence, and the search line reworded; the rest is unchanged", () => {
   const chats = " For other repos' chats: `chats`, then zoom or date with chat.";
-  const off = promptFor({ ...PARITY, crossChat: false, historySearch: "" });
-  const on = promptFor({ ...PARITY, historySearch: "" });
+  const off = promptFor({ ...UNII, crossChat: false, historySearch: "" });
+  const on = promptFor({ ...UNII, historySearch: "" });
   assert.equal(on, off.replace("guess or ask.", "guess or ask." + chats));
-  const withSearch = promptFor({ ...PARITY, historySearch: SEARCH });
+  const withSearch = promptFor({ ...UNII, historySearch: SEARCH });
   assert.ok(withSearch.includes(chats + '\n  For history before unii, repos without a chat, or an exact phrase zoom did not find, use `notes search "<phrase>" --json` via bash.'));
   assert.ok(!withSearch.includes("For history before this chat"));
-  assert.ok(promptFor({ ...PARITY, historySearch: SEARCH, agentName: "Pygmy" }).includes("For history before pygmy, repos without a chat"));
+  assert.ok(promptFor({ ...UNII, historySearch: SEARCH, agentName: "Pygmy" }).includes("For history before pygmy, repos without a chat"));
 });
 
 test("PI_UNII_SETTINGS is frozen, has no history-search command, and gives UNII_PROMPT", async () => {

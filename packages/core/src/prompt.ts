@@ -144,10 +144,7 @@ never keep X alone. If
 told the line is too long, shorten it. Non-ASCII characters cost 2-4 bytes.`;
 }
 
-/**
- * pi-unii's prompt options without its history-search command (agent Unii, a docs map, the chats line).
- * With `historySearch` set to pi-unii's command, promptFor gives pi-unii's prompt byte for byte.
- */
+/** The pi adapter's prompt options: agent Unii, a docs map, the chats line; no history-search command. */
 export const PI_UNII_SETTINGS: Readonly<PromptOptions> = Object.freeze({ agentName: "Unii", docs: true, historySearch: "", crossChat: true });
 export const UNII_PROMPT = promptFor(PI_UNII_SETTINGS);
 

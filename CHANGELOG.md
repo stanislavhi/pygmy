@@ -19,7 +19,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Changed
 
-- **pi adapter: no history-search line by default.** The prompt no longer names a third-party search tool. Set `PYGMY_HISTORY_SEARCH` to a command with `{q}` (for example `notes search "{q}" --json`) to get the line back; with pi-unii's own command the prompt stays pi-unii's byte for byte. `PI_UNII_SETTINGS.historySearch` is now empty.
+- **No parity with pi-unii.** pygmy is a standalone project: the parity tests against pi-unii (`packages/daemon/test/parity*.test.ts`, `adapters/pi/test/parity.test.ts`, `store-compat.test.ts`), the phase B gate (`npm run gate:phase-b`) and `PYGMY_PARITY_PI_UNII` are removed. Later pi-unii changes are not followed, and store compatibility with pi-unii is no longer tested.
+- **pi adapter: no history-search line by default.** The prompt no longer names a third-party search tool. Set `PYGMY_HISTORY_SEARCH` to a command with `{q}` (for example `notes search "{q}" --json`) to get the line back. `PI_UNII_SETTINGS.historySearch` is now empty.
 - **pi adapter: worktree names come from git.** Session markers and the `/unii import-all` dry run name a worktree by the basename of the git worktree that holds the session's directory (`git worktree list`), instead of a fixed worktree folder layout. A session whose directory is gone and that git no longer lists is skipped as `unresolved`.
 
 ## [0.1.0] - 2026-11-27

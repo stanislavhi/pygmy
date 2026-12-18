@@ -9,13 +9,13 @@ Credit: the idea and the algorithm are Victor Taelin's gist ["UniiChat: one chat
 | Part | Defined in |
 | --- | --- |
 | Prompt text and its variables (name, docs sentence, search line, cross-chat line) | `packages/core/src/prompt.ts:15` (`promptFor`) |
-| pi-unii's text without a history-search command (name `Unii`, docs sentence, chats line) | `packages/core/src/prompt.ts:151` (`PI_UNII_SETTINGS`), `:152` (`UNII_PROMPT`) |
+| The pi adapter's text (name `Unii`, docs sentence, chats line, no history-search command) | `packages/core/src/prompt.ts:148` (`PI_UNII_SETTINGS`), `:149` (`UNII_PROMPT`) |
 | Prompt of a chat: name, docs map loaded or not, search line | `packages/daemon/src/chat.ts:404` (`#prompt`); returned as `prompt` by `/v1/context` (`chat.ts:464`) |
 | Prompt used when the daemon sent none | `packages/daemon/src/anthropic.ts:16` (`DEFAULT_PROMPT`) |
 | Place in the request: `system` = Claude Code's blocks, the prompt, `ZOOM_NOTE` | `packages/daemon/src/anthropic.ts:273` |
 | Note that zoom/date/pin are Bash commands in this client | `packages/daemon/src/anthropic.ts:5` (`ZOOM_NOTE`) |
 | Summarizer system text (same prompt) | `packages/daemon/src/chat.ts:150`, used in `packages/core/src/io/compactor.ts` |
-| Leaf, merge and too-long task texts | `packages/core/src/prompt.ts:154` (`leafTask`), `:164` (`mergeTask`), `:177` (`tooLong`) |
+| Leaf, merge and too-long task texts | `packages/core/src/prompt.ts:151` (`leafTask`), `:161` (`mergeTask`), `:174` (`tooLong`) |
 | Docs map block and its path (`mina/mina-map.md`, cap 16 KB) | `packages/core/src/docs.ts:4`, `:8` |
 | Fixed assistant text between the system message and the context | `packages/daemon/src/anthropic.ts:51` (`(context loaded)`), `:53` (`(earlier context follows)`) |
 | Label of the assistant's messages | `packages/daemon/src/chat.ts:402` (`#label`) |
@@ -43,7 +43,7 @@ Credit: the idea and the algorithm are Victor Taelin's gist ["UniiChat: one chat
 | `historySearch` (default empty) | 80 | The sentence "For history before this chat, other repos, or an exact phrase zoom did not find, use `<command>` via bash." is in the prompt only when the setting is not empty. `{q}` becomes `<phrase>`. |
 | `crossChat` (`PromptOptions` only, default false) | 80 | Only the pi adapter sets it (it has the `chats` tool and `chat` on zoom/date). The sentence becomes "For other repos' chats: `chats`, then zoom or date with chat." followed by "For history before <name>, repos without a chat, or an exact phrase zoom did not find, use `<command>` via bash.". Claude Code has no `chats` tool: it keeps the default. |
 
-`PI_UNII_SETTINGS` (`agentName: Unii`, a docs map, `crossChat: true`) has no history-search command: pygmy ships none. With `historySearch` set to pi-unii's own command, the prompt, the task texts and every rendered line are byte-identical to pi-unii's. The parity tests read that command from pi-unii's prompt at run time (`packages/daemon/test/helpers.ts`, `piUniiSearch`); `packages/core/test/prompt.test.ts` holds hashes of the texts without the search line.
+`PI_UNII_SETTINGS` (`agentName: Unii`, a docs map, `crossChat: true`) has no history-search command: pygmy ships none. `packages/core/test/prompt.test.ts` pins the prompt and the task texts with hashes.
 
 The task texts (`leafTask`, `mergeTask`, `tooLong`) contain no agent name; `leafTask` carries the kind label of the message.
 

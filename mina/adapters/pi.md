@@ -1,6 +1,6 @@
 # pi adapter
 
-pi-unii's extension on top of `packages/core`, running in the pi process; no daemon. Full reference: `adapters/pi/README.md`. Related: [../core/engine.md](../core/engine.md), [../io/store.md](../io/store.md), [../io/summarizer.md](../io/summarizer.md).
+The pi extension on top of `packages/core` (it started as pi-unii; no longer kept in step with it), running in the pi process; no daemon. Full reference: `adapters/pi/README.md`. Related: [../core/engine.md](../core/engine.md), [../io/store.md](../io/store.md), [../io/summarizer.md](../io/summarizer.md).
 
 ## Contract with pi
 
@@ -12,7 +12,7 @@ pi-unii's extension on top of `packages/core`, running in the pi process; no dae
 | Raw history | session entries |
 
 - Registers the nine `--unii*` flags, `/unii` commands and the tools `zoom`, `date`, `pin`, `unpin`, `chats` (`zoom`/`date` take `chat` to read other repos' chats read-only).
-- Store: `~/.pi/agent/unii/<slug>/`, the same files as pi-unii; no migration either way.
+- Store: `~/.pi/agent/unii/<slug>/`, the layout pi-unii had at the fork; compatibility with pi-unii is not tested.
 - Prompt: `promptOf(process.env)` (`adapters/pi/src/session.ts`): `PI_UNII_SETTINGS` plus a history-search line only from `PYGMY_HISTORY_SEARCH`; never the settings defaults.
 - `package.json` lists pi's packages (`@earendil-works/pi-ai`, `pi-coding-agent`, `pi-agent-core`, `typebox`) as `peerDependencies` only; pi maps them to its own copies.
 - Runs only in pi's TUI mode; turns on by itself, forward only; a resumed old session uses split mode.

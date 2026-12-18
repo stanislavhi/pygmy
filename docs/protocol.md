@@ -72,7 +72,7 @@ Answer:
 
 ## Rendered text
 
-Kind labels (`user`, `unii`, `tool`, `echo`, `work`, `note`), the tags (`<chat>`, `<pinned>`, `<recent>`, the `now:` line) and the summarizer prompt are those of pi-unii, byte for byte, so chats written by either side stay valid. The stored kind of the assistant's text stays `unii`; the label shown in the view, tail, pins and zoom is the lowercase `agentName` (`pygmy` by default, `unii` with `agentName: Unii`), and the summarizer prompt and tasks name the agent the same way. The default `agentName` is therefore not byte-identical to pi-unii; `Unii` with a docs map and `historySearch` set to pi-unii's search command is.
+Kind labels (`user`, `unii`, `tool`, `echo`, `work`, `note`), the tags (`<chat>`, `<pinned>`, `<recent>`, the `now:` line) and the summarizer prompt started as pi-unii's (pygmy no longer tracks pi-unii). The stored kind of the assistant's text stays `unii`; the label shown in the view, tail, pins and zoom is the lowercase `agentName` (`pygmy` by default, `unii` with `agentName: Unii`), and the summarizer prompt and tasks name the agent the same way.
 
 ## Errors
 

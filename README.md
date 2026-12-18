@@ -134,13 +134,13 @@ packages/daemon/     daemon, proxy, ipc, start lock, summarizer client, the `pyg
 adapters/claude-code the Claude Code notes
 adapters/pi          the pi extension: pi-unii's commands, flags and tools on packages/core (replaces the pi-unii folder)
 docs/                the daemon protocol (version 1), the prompt, the roadmap
-scripts/             the live check and the phase B gate
+scripts/             the live check
 assets/              icons
 mina/                project knowledge for coding agents (Mina); AGENTS.md and CLAUDE.md point agents to it
 .github/             CI (tests on Ubuntu and macOS) and issue templates
 ```
 
-`packages/core` is a copy of pi-unii's `core/` and of the storage and compactor parts of its `boundary/`, with the turn-building logic (`planTurn`) as one pure function that the daemon calls. Rendered text (kind labels `user`, `unii`, `tool`, `echo`, `work`, `note`; tags `<chat>`, `<pinned>`, `<recent>`; the `now:` line; the summarizer prompt) is unchanged, so chats stay compatible with pi-unii.
+`packages/core` is a copy of pi-unii's `core/` and of the storage and compactor parts of its `boundary/`, with the turn-building logic (`planTurn`) as one pure function that the daemon calls. Rendered text (kind labels `user`, `unii`, `tool`, `echo`, `work`, `note`; tags `<chat>`, `<pinned>`, `<recent>`; the `now:` line; the summarizer prompt) started as pi-unii's; pygmy no longer tracks pi-unii.
 
 Data lives in `$PYGMY_HOME` (`daemon.json`, `daemon.sock`, `daemon.log`, `proxy.*`, `chats/<slug>/` with `main/`, `tree/`, `view.json`, `pins.json`, `errors.jsonl`, ...; the chat layout is pi-unii's). The daemon listens only on a Unix socket in a 0700 directory; the bearer token is in `daemon.json` (0600). A start lock is meant to keep one daemon per home (it has a known race, see Limits); each chat has a per-chat lock with the owner's pid, which stops two writers on one chat in any case.
 
@@ -155,7 +155,7 @@ npm test
 # = env -u NODE_OPTIONS node --experimental-strip-types --test 'packages/*/test/*.test.ts' 'adapters/*/test/*.test.ts'
 ```
 
-Tests use temp directories, a fake summarizer or a fake HTTP upstream on 127.0.0.1, and never touch `~/.pygmy`. The tests that compare with pi-unii (daemon parity, `adapters/pi` parity and store compatibility) read pi-unii read-only from `~/.pi/agent/packages/pi-unii` (or `PYGMY_PARITY_PI_UNII`) and are skipped with a message when that folder does not exist. `adapters/pi` tests set `HOME` to a temp directory, so the real `~/.pi/agent/unii` is never opened.
+Tests use temp directories, a fake summarizer or a fake HTTP upstream on 127.0.0.1, and never touch `~/.pygmy`. `adapters/pi` tests set `HOME` to a temp directory, so the real `~/.pi/agent/unii` is never opened.
 
 ## Limits
 

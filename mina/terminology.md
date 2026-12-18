@@ -23,7 +23,5 @@
 - compactor — the background worker that builds leaves and merges with the summarizer model.
 - upstream — the Anthropic API base URL the proxy forwards to and the compactor calls.
 - split mode — pi only: a resumed pi session keeps its old history as pi sent it and adds unii after a boundary.
-- pi-unii — the original pi extension; the parity reference for this repo.
-- parity tests — tests that compare pygmy's rendered text, summarizer requests and files with pi-unii byte for byte.
-- phase B gate — `scripts/phase-b-gate.mjs`: pi-unii's own suite run against `packages/core`.
+- pi-unii — the author's pi extension that pygmy started from; not tracked or tested against since 2026-12-18.
 - proxy gate — the check that decides whether a `/v1/messages` call is a main-loop call to rewrite.

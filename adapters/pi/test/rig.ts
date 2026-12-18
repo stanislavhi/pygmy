@@ -7,8 +7,6 @@ import { join } from "node:path";
 
 register("./stubs/hooks.mjs", import.meta.url);
 
-export const PI = process.env.PYGMY_PARITY_PI_UNII || join(os.homedir(), ".pi", "agent", "packages", "pi-unii");
-export const PI_SKIP = fs.existsSync(join(PI, "boundary", "index.ts")) ? false : `pi-unii not found at ${PI} (set PYGMY_PARITY_PI_UNII)`;
 export const ADAPTER = new URL("../src/", import.meta.url).pathname;
 
 export const tmpdir = (p = "pygmy-pi-"): string => fs.realpathSync(fs.mkdtempSync(join(os.tmpdir(), p)));
