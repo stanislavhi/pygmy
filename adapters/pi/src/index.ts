@@ -15,7 +15,9 @@ import { chatDir as chatDirIn, repoKey } from "../../../packages/core/src/io/rep
 import { makeLlm } from "./llm.ts";
 import { type Limits, PROMPT, Session, cancelThreshold } from "./session.ts";
 import { liveLockPid, otherLiveChats } from "../../../packages/core/src/io/store.ts";
-import { registerTools } from "./tools.ts";
+import { READ_ONLY_PIN, registerTools } from "./tools.ts";
+import { SideSession } from "./readonly.ts";
+import { ChatReader } from "../../../packages/core/src/io/reader.ts";
 
 const kb = (v: unknown, dflt: number): number => {
   const n = Number(v);
@@ -23,7 +25,8 @@ const kb = (v: unknown, dflt: number): number => {
 };
 
 /** The chat store, resolved when used so a test can move HOME. */
-const chatDir = (key: string): string => chatDirIn(join(homedir(), ".pi", "agent", "pygmy"), key);
+const chatsRoot = (): string => join(homedir(), ".pi", "agent", "pygmy");
+const chatDir = (key: string): string => chatDirIn(chatsRoot(), key);
 
 export default function (pi: ExtensionAPI) {
   pi.registerFlag("pygmy", { type: "boolean", default: false, description: "Force the pygmy never-ending chat memory on, importing this session (it is on automatically in interactive sessions, forward only; PYGMY_PI_AUTO=0 disables that; a split session is never imported)" });
@@ -35,10 +38,26 @@ export default function (pi: ExtensionAPI) {
   pi.registerFlag("pygmy-view-low-kb", { type: "string", default: "64", description: "pygmy view size after a merge batch, KB" });
   pi.registerFlag("pygmy-view-high-kb", { type: "string", default: "128", description: "pygmy view size that starts a merge batch, KB" });
 
+  pi.registerFlag("pygmy-read", { type: "boolean", default: false, description: "pygmy: start this session read-only: a snapshot of the chat in the system prompt, zoom/date/chats read it, nothing is written (also the default when another process holds the chat)" });
   pi.registerFlag("pygmy-concurrency", { type: "string", default: "4", description: "pygmy: concurrent summarization calls (default 4; lower it when several repos run pygmy on one account)" });
 
   let session: Session | undefined;
+  let side: SideSession | undefined;
   let toolsRegistered = false;
+  const ensureTools = () => {
+    if (toolsRegistered) return;
+    toolsRegistered = true;
+    registerTools(pi, () => session, new ChatReader(chatsRoot()), () => side?.slug); // pi accepts registerTool after startup (see dynamic-tools.ts), so tools appear on first activation
+  };
+
+  /** Read-only side session on this repo's chat: never takes the lock, never writes. */
+  const openSide = (ctx: ExtensionContext, forced: boolean): string => {
+    const key = repoKey(ctx.cwd);
+    side = new SideSession(new ChatReader(chatsRoot()), key, chatDir(key), forced);
+    ensureTools();
+    const pid = side.owner();
+    return `pygmy: read-only${pid !== undefined ? ` (chat held by pid ${pid})` : ""}: snapshot of ${side.snapshot.count} messages in the prompt; zoom, date and chats read the chat; nothing is written. /pygmy for details`;
+  };
   const on = () => pi.getFlag("pygmy") === true;
 
   const backlogText = (s: Session): string | undefined => {
@@ -96,10 +115,7 @@ export default function (pi: ExtensionAPI) {
         }
       }
       s.compactor.pump();
-      if (!toolsRegistered) {
-        toolsRegistered = true;
-        registerTools(pi, () => session); // pi accepts registerTool after startup (see dynamic-tools.ts), so tools appear on first activation
-      }
+      ensureTools();
       return { on: true, text, backlog: backlogText(s) };
     } catch (e: any) {
       const broken = session;
@@ -110,6 +126,7 @@ export default function (pi: ExtensionAPI) {
   };
 
   const deactivate = async (): Promise<void> => {
+    side = undefined;
     const s = session;
     session = undefined;
     await s?.close();
@@ -128,10 +145,19 @@ export default function (pi: ExtensionAPI) {
   };
 
   pi.on("session_start", (_e, ctx) => {
-    if (session) return;
+    if (session || side) return;
+    if (pi.getFlag("pygmy-read") === true) {
+      try {
+        ctx.ui.notify(openSide(ctx, true), "info");
+      } catch (e: any) {
+        ctx.ui.notify(`pygmy: off (${e?.message ?? e})`, "warning");
+      }
+      return;
+    }
     if (on()) {
       const r = activate(ctx, { importHistory: true }); // a resumed session (-c) must not lose its transcript; marks make this a no-op for fresh or already-logged sessions
-      if (!r.on) ctx.ui.notify(r.text, r.text.includes("another process") ? "warning" : "error");
+      if (!r.on && r.text.includes("another process")) return void ctx.ui.notify(`${r.text}\n${openSide(ctx, false)}`, "warning");
+      if (!r.on) ctx.ui.notify(r.text, "error");
       else if (r.backlog) ctx.ui.notify(r.backlog, "info");
       return;
     }
@@ -146,6 +172,7 @@ export default function (pi: ExtensionAPI) {
         hasBoundary: h.boundary,
         lockPid: liveLockPid(chatDir(key)),
       });
+      if (!d.on && d.reason === "locked") return void ctx.ui.notify(openSide(ctx, false), "info");
       if (!d.on) return void (d.notice && ctx.ui.notify(d.notice, "info"));
       const split = d.mode === "split";
       const start = () => {
@@ -178,6 +205,13 @@ export default function (pi: ExtensionAPI) {
   pi.on("session_shutdown", deactivate);
 
   pi.on("before_agent_start", async (event, ctx: ExtensionContext) => {
+    if (side) {
+      // The snapshot is frozen for the session, so the system prompt stays byte-stable and cached; pi's own messages and compaction are untouched.
+      const add = `${PROMPT}\n\n${side.snapshot.text}`;
+      const o = event.systemPromptOptions;
+      if (!o.appendSystemPrompt.includes(add)) o.appendSystemPrompt = o.appendSystemPrompt ? `${add}\n\n${o.appendSystemPrompt}` : add;
+      return;
+    }
     if (!session) return;
     if (session.boundaryGone(ctx)) {
       await deactivate();
@@ -291,8 +325,9 @@ export default function (pi: ExtensionAPI) {
     description: "pygmy chat memory (auto-on for new sessions; PYGMY_PI_AUTO=0 disables): /pygmy [status] | on [--no-import] | off | import-all [--reset]",
     handler: async (args, ctx) => {
       const [sub = "status", ...rest] = args.trim().split(/\s+/).filter(Boolean);
-      const status = () => (session ? session.describe() + sharedNote(session) : "pygmy is off (/pygmy on; auto-on is disabled by PYGMY_PI_AUTO=0)");
+      const status = () => (session ? session.describe() + sharedNote(session) : side ? side.describe() : "pygmy is off (/pygmy on; auto-on is disabled by PYGMY_PI_AUTO=0)");
       if (sub === "status") return void ctx.ui.notify(status(), "info");
+      if (side && (sub === "pins" || sub === "pin" || sub === "unpin" || sub === "import-all")) return void ctx.ui.notify(READ_ONLY_PIN.replace("pin and unpin are", `${sub} is`), "warning");
       if (sub === "pins" || sub === "pin" || sub === "unpin") {
         const s = session;
         if (!s) return void ctx.ui.notify("pygmy is off: /pygmy on [--no-import] first", "warning");
@@ -316,6 +351,15 @@ export default function (pi: ExtensionAPI) {
       if (!ctx.isIdle()) {
         ctx.ui.notify("pygmy: waiting for the agent to finish its turn...", "info");
         await ctx.waitForIdle(); // switching mid-turn would change the context between two calls of one turn
+      }
+      if (sub === "off" && side) {
+        side = undefined;
+        return void ctx.ui.notify("pygmy: off (the read-only side session ended; the snapshot is no longer sent)", "info");
+      }
+      if (sub === "on" && side) {
+        const pid = side.owner();
+        if (pid !== undefined) return void ctx.ui.notify(`pygmy: the chat is still held by pid ${pid}; this session stays read-only`, "warning");
+        side = undefined; // the owner is gone: this session takes the chat
       }
       if (sub === "off") {
         if (!session) return void ctx.ui.notify("pygmy is already off", "info");

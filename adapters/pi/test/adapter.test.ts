@@ -44,8 +44,8 @@ const turn = async (b: Awaited<ReturnType<typeof boot>>) => {
 test("registers the flags, command, tools and handlers", async () => {
   const b = await boot({ start: false });
   try {
-    assert.deepEqual([...b.fp.flags.keys()].sort(), ["pygmy", "pygmy-concurrency", "pygmy-model", "pygmy-prefix-kb", "pygmy-tail-kb", "pygmy-tail-step-kb", "pygmy-turn-kb", "pygmy-view-high-kb", "pygmy-view-low-kb"]);
-    assert.deepEqual([...b.fp.flags].map(([k, f]: any) => [k, f.type, f.default]).sort(), [["pygmy", "boolean", false], ["pygmy-concurrency", "string", "4"], ["pygmy-model", "string", ""], ["pygmy-prefix-kb", "string", "256"], ["pygmy-tail-kb", "string", "256"], ["pygmy-tail-step-kb", "string", "64"], ["pygmy-turn-kb", "string", "0"], ["pygmy-view-high-kb", "string", "128"], ["pygmy-view-low-kb", "string", "64"]]);
+    assert.deepEqual([...b.fp.flags.keys()].sort(), ["pygmy", "pygmy-concurrency", "pygmy-model", "pygmy-prefix-kb", "pygmy-read", "pygmy-tail-kb", "pygmy-tail-step-kb", "pygmy-turn-kb", "pygmy-view-high-kb", "pygmy-view-low-kb"]);
+    assert.deepEqual([...b.fp.flags].map(([k, f]: any) => [k, f.type, f.default]).sort(), [["pygmy", "boolean", false], ["pygmy-concurrency", "string", "4"], ["pygmy-model", "string", ""], ["pygmy-prefix-kb", "string", "256"], ["pygmy-read", "boolean", false], ["pygmy-tail-kb", "string", "256"], ["pygmy-tail-step-kb", "string", "64"], ["pygmy-turn-kb", "string", "0"], ["pygmy-view-high-kb", "string", "128"], ["pygmy-view-low-kb", "string", "64"]]);
     assert.deepEqual([...b.fp.commands.keys()], ["pygmy"]);
     assert.deepEqual([...b.fp.handlers.keys()].sort(), ["agent_end", "agent_start", "before_agent_start", "before_provider_request", "context", "message_end", "session_before_compact", "session_shutdown", "session_start"]);
     assert.equal(b.fp.tools.size, 0, "tools appear on first activation");
@@ -74,7 +74,7 @@ test("on in an interactive session: the chat is in ~/.pi/agent/pygmy/<slug>, the
   }
 });
 
-test("off: a subagent, PYGMY_PI_AUTO=0, rpc mode, or a live lock of another process leave pi plain and create nothing", async () => {
+test("off: a subagent, PYGMY_PI_AUTO=0 or rpc mode leave pi plain and create nothing; a live lock of another process gives a read-only side session", async () => {
   for (const o of [{ env: { PI_SUBAGENT_DEPTH: "1" } }, { env: { PYGMY_PI_AUTO: "0" } }, { mode: "rpc" }]) {
     const b = await boot(o);
     try {
@@ -91,8 +91,9 @@ test("off: a subagent, PYGMY_PI_AUTO=0, rpc mode, or a live lock of another proc
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(join(dir, "lock"), String(process.ppid)); // a live pid that is not ours
     await b.fp.emit("session_start", {}, b.env.ctx);
-    assert.match(b.env.notes.map((n) => n[0]).join("\n"), /pygmy: off \(chat in use by pid \d+\)/);
-    assert.equal(b.fp.tools.size, 0);
+    assert.match(b.env.notes.map((n) => n[0]).join("\n"), /pygmy: read-only \(chat held by pid \d+\)/);
+    assert.equal(b.fp.tools.size, 5, "the recall tools read the chat");
+    assert.deepEqual(fs.readdirSync(dir), ["lock"], "nothing is written to the chat");
     fs.rmSync(join(dir, "lock"));
   } finally {
     await b.stop();

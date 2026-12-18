@@ -27,7 +27,7 @@ test("existing boundary keeps split mode even when all history is logged", () =>
 });
 test("live lock of another pid: off with notice", () => {
   const r = d({ lockPid: 4242 });
-  assert.deepEqual(r, { on: false, reason: "locked", notice: "pygmy: off (chat in use by pid 4242)" });
+  assert.deepEqual(r, { on: false, reason: "locked", notice: "pygmy: read-only (chat in use by pid 4242)" });
 });
 test("precedence: guards beat split; lock beats split", () => {
   assert.equal(d({ depth: "1", unloggedHistory: true, lockPid: 1 }).reason, "subagent");

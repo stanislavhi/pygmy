@@ -28,7 +28,7 @@ export function decideActivation(i: ActivationInput): Activation {
   if (i.depth !== undefined && i.depth.trim() !== "" && Number.isFinite(d) && d > 0) return { on: false, reason: "subagent" };
   if (!i.interactive) return { on: false, reason: "non-interactive" };
   if (i.auto === "0") return { on: false, reason: "env-off" };
-  if (i.lockPid !== undefined) return { on: false, reason: "locked", notice: `pygmy: off (chat in use by pid ${i.lockPid})` };
+  if (i.lockPid !== undefined) return { on: false, reason: "locked", notice: `pygmy: read-only (chat in use by pid ${i.lockPid})` };
   if (i.unloggedHistory || i.hasBoundary) return { on: true, reason: "ok", mode: "split", notice: "pygmy: on (forward only; earlier history of this session kept as pi has it)" };
   return { on: true, reason: "ok", mode: "normal" };
 }
