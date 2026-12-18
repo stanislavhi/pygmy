@@ -37,7 +37,7 @@ const partText = (b: Block): string | undefined => (b?.type === "text" ? String(
 const joinParts = (content: unknown): string =>
   typeof content === "string" ? content : Array.isArray(content) ? content.map(partText).filter((t) => t !== undefined).join("\n") : "";
 
-/** `pygmy zoom|date ...` run through Bash: pi-unii logs only a pointer to a recall result. */
+/** `pygmy zoom|date ...` run through Bash: only a pointer to a recall result is logged. */
 function recall(use: { name: string; input: any } | undefined): { toolName: string; details: Record<string, number> } | undefined {
   const cmd = use?.name === "Bash" && typeof use.input?.command === "string" ? use.input.command : "";
   const m = /^\s*(?:\S*\/)?pygmy\s+(zoom|date)\s+(\d+)(?:\s+(\d+))?(.*)$/.exec(cmd);
@@ -46,7 +46,7 @@ function recall(use: { name: string; input: any } | undefined): { toolName: stri
   return { toolName: m[1], details: m[1] === "date" ? { id: Number(m[2]) } : { id: Number(m[2]), n: Number(m[3] ?? 1), page: page ? Number(page[1]) : 1 } };
 }
 
-/** Same semantics as pi-unii's toLogItems (which does the work), for the request messages; keys make resends idempotent. */
+/** Same semantics as the pi adapter's toLogItems (which does the work), for the request messages; keys make resends idempotent. */
 /** The fixed assistant text between the merged system message and the turn text of a before-turn request. */
 export const CONTEXT_LOADED = "(context loaded)";
 /** First user message when there are no reminders to put there: a request must start with a user message. */
@@ -144,7 +144,7 @@ export function toItems(messages: any[], seed = ""): Item[] {
       let c = 0;
       for (const it of toLogItems(p)) {
         const key =
-          it.kind === "tool" && calls[c] ? `tu:${calls[c++].id}` : it.toolCallId ? `tr:${it.toolCallId}` : createHash("sha1").update(`${prev}\0${it.kind}\0${n}\0${ord}\0${it.kind === "unii" ? norm(it.text) : it.text}`).digest("hex");
+          it.kind === "tool" && calls[c] ? `tu:${calls[c++].id}` : it.toolCallId ? `tr:${it.toolCallId}` : createHash("sha1").update(`${prev}\0${it.kind}\0${n}\0${ord}\0${it.kind === "pygmy" ? norm(it.text) : it.text}`).digest("hex");
         out.push({ kind: it.kind, text: it.text, key, msg });
         prev = key;
         ord++;
@@ -390,14 +390,14 @@ export function buildRewrite(body: any, ctx: CtxOk, start: number, placement: Pl
   return { body: p, sentBytes: sizeOf(p), ...(compacted && { systemCompacted: compacted }) };
 }
 
-/** pi-unii's fallback shape on Anthropic messages: tool results and their calls move together. */
+/** The fallback shape on Anthropic messages: tool results and their calls move together. */
 const piRole = (m: any): string => {
   const bs = blocksOf(m);
   return m?.role === "user" && (bs.some((b) => b.type === "tool_result") || !bs.some(isUserText)) ? "toolResult" : m?.role;
 };
 
 /**
- * Claude Code's own system and tools plus the newest messages that fit window - output - fixed bytes (pi-unii's budget and newestFitting).
+ * Claude Code's own system and tools plus the newest messages that fit window - output - fixed bytes (the core budget and newestFitting).
  * undefined when not even the fixed part and the current turn fit: the caller forwards the request unchanged.
  */
 export function buildFallback(body: any, o: { window: number; maxOutput?: number; bytesPerToken?: number; mergeSystem?: boolean }): { body: any; sentBytes: number } | undefined {

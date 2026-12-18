@@ -3,17 +3,14 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import { join } from "node:path";
 import { boot, ctxReq, fakeLlm, settled } from "./helpers.ts";
-import { PI_UNII_SETTINGS, promptFor } from "../src/core.ts";
-
-// The Claude Code proxy has no `chats` tool: the prompt is pi-unii's without the cross-chat sentence.
-const UNII_PROMPT = promptFor({ ...PI_UNII_SETTINGS, crossChat: false, historySearch: 'notes search "{q}" --json' });
+import { promptFor } from "../src/core.ts";
 
 const SEARCH = 'notes search "{q}" --json';
 const cfg = (r: { repo: string }, o: unknown) => fs.writeFileSync(join(r.home, "config.json"), JSON.stringify(o));
 const items = [
   { kind: "user", text: "please check table_a" },
-  { kind: "unii", text: "short reply from the agent" },
-  { kind: "unii", text: "long reply " + "word ".repeat(200) },
+  { kind: "pygmy", text: "short reply from the agent" },
+  { kind: "pygmy", text: "long reply " + "word ".repeat(200) },
   { kind: "tool", text: "bash ls" },
   { kind: "echo", text: "out" },
 ];
@@ -33,27 +30,30 @@ async function run(settings: Record<string, unknown>, docs: boolean) {
   return { r, calls, ctx, text: (ctx.blocks as string[]).join("") };
 }
 
-test("agentName Pygmy (the default): no Unii anywhere the model reads; the stored kind is still unii", async () => {
+test("default agentName Pygmy: prompt, labels, pins, zoom and leaf tasks say pygmy; the stored kind is pygmy", async () => {
   const { r, calls, ctx, text } = await run({}, true);
-  assert.ok(!/unii/i.test(ctx.prompt), "prompt");
   assert.match(ctx.prompt, /^You are Pygmy,/);
-  assert.ok(!/unii/i.test(text), "rendered blocks: " + text);
   assert.match(text, /\n1 pygmy: short reply/, "tail line");
   assert.match(text, /<pinned>\n1 pygmy: short reply from the agent\n<\/pinned>/, "pin line");
   assert.ok(calls.length > 0);
-  for (const c of calls) assert.ok(!/unii/i.test(c.system + JSON.stringify(c.messages)), "leaf task");
   assert.match(JSON.stringify(calls.map((c) => c.messages.at(-1))), /pygmy: long reply/);
   assert.match((await r.post("/v1/zoom", { repo: r.repo, id: 1, n: 1 })).text, /^message 1 \(pygmy\):/);
   const files = fs.readdirSync(join(r.home, "chats"), { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name));
-  assert.ok(files.some((f) => fs.readFileSync(f, "utf8").includes('"kind":"unii"')), "the store keeps the kind");
+  assert.ok(files.some((f) => fs.readFileSync(f, "utf8").includes('"kind":"pygmy"')), "the store keeps the kind");
 });
 
-test("agentName Unii with a docs map and a search line: the prompt is pi-unii's with that line, the labels are unii", async () => {
-  const { ctx, text, calls } = await run({ agentName: "Unii", historySearch: SEARCH }, true);
-  assert.equal(ctx.prompt, UNII_PROMPT);
-  assert.match(text, /\n1 unii: short reply/);
-  assert.match(text, /<pinned>\n1 unii: /);
-  assert.ok(calls.every((c) => c.system === UNII_PROMPT));
+test("agentName Tamarin: no pygmy anywhere the model reads; the stored kind stays pygmy", async () => {
+  const { r, calls, ctx, text } = await run({ agentName: "Tamarin", historySearch: SEARCH }, true);
+  assert.equal(ctx.prompt, promptFor({ agentName: "Tamarin", docs: true, historySearch: SEARCH }));
+  assert.ok(!/pygmy/i.test(ctx.prompt), "prompt");
+  assert.ok(!/pygmy/i.test(text), "rendered blocks: " + text);
+  assert.match(text, /\n1 tamarin: short reply/);
+  assert.match(text, /<pinned>\n1 tamarin: /);
+  for (const c of calls) assert.ok(!/pygmy/i.test(c.system + JSON.stringify(c.messages)), "summarizer request");
+  assert.ok(calls.every((c) => c.system === ctx.prompt));
+  assert.match((await r.post("/v1/zoom", { repo: r.repo, id: 1, n: 1 })).text, /^message 1 \(tamarin\):/);
+  const files = fs.readdirSync(join(r.home, "chats"), { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name));
+  assert.ok(files.some((f) => fs.readFileSync(f, "utf8").includes('"kind":"pygmy"')), "the store keeps the kind");
 });
 
 test("the prompt follows the chat: no docs map, no docs sentence; no historySearch, no search line", async () => {
@@ -93,6 +93,6 @@ test("through the proxy: the system prompt Claude Code sends is the daemon's pro
   assert.equal((await ccPost(p.port, ccReq([user("a question")], r.repo))).status, 200);
   const sys = up.messages()[0].json.system.map((b: any) => b.text) as string[];
   const prompt = sys.find((t) => t.startsWith("You are Zed,"))!;
-  assert.ok(prompt && prompt.includes("`rg <phrase>`") && !/unii/i.test(prompt));
+  assert.ok(prompt && prompt.includes("`rg <phrase>`") && !/pygmy/i.test(prompt));
   assert.ok(!sys.some((t) => t.startsWith("You are Pygmy")));
 });

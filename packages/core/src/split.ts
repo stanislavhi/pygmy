@@ -1,4 +1,4 @@
-// Split mode (pure): a resumed session with pre-unii history keeps pi's own view of it up to a boundary; unii covers only what comes after.
+// Split mode (pure): a resumed session with pre-pygmy history keeps pi's own view of it up to a boundary; pygmy covers only what comes after.
 export interface Boundary {
   /** Id of the last transcript entry when split mode began. */
   id: string;
@@ -72,7 +72,7 @@ export function splitContext<T extends { role?: string; timestamp?: unknown }>(m
 }
 
 /**
- * The newest suffix messages that fit `budget` bytes, for a turn that cannot use the unii view. The slice never starts on a tool
+ * The newest suffix messages that fit `budget` bytes, for a turn that cannot use the pygmy view. The slice never starts on a tool
  * result (its call would be cut off) and never loses the current turn's user message.
  */
 export function newestFitting<T extends { role?: string }>(suffix: T[], budget: number, sizeOf: (m: T) => number): T[] {
@@ -85,7 +85,7 @@ export function newestFitting<T extends { role?: string }>(suffix: T[], budget: 
   return suffix.slice(Math.min(k, Math.max(0, turn)));
 }
 
-/** Messages pi would summarize that belong to the prefix; post-boundary raw messages are in the unii log and must not reach the summarizer. */
+/** Messages pi would summarize that belong to the prefix; post-boundary raw messages are in the pygmy log and must not reach the summarizer. */
 export function limitToPrefix<T extends { role?: string; timestamp?: unknown }>(toSummarize: T[], projected: any[] | undefined, boundaryTs: number): T[] {
   if (!projected) return partitionContext(toSummarize, boundaryTs).prefix;
   const keys = new Set(projected.map((p) => `${p.role}:${p.timestamp}`));

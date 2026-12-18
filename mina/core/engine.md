@@ -45,4 +45,4 @@ flowchart TB
 ## Lessons
 
 - A sliding tail cost about 8x plain pi in cache writes; the stepped tail with frozen blocks fixed it. Keep tail changes behind a recall test.
-- After a wait for leaves, `planTurn` re-runs the early budget check with real leaf sizes: stricter than pi-unii, never looser.
+- After a wait for leaves, `planTurn` re-runs the early budget check with real leaf sizes: stricter than a size-only re-plan, never looser.

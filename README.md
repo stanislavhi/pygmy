@@ -15,7 +15,7 @@ The model can **zoom** into any node (`pygmy zoom <id> <n>`) to see its children
 
 ## Credit
 
-The idea and the algorithm are Victor Taelin's gist ["UniiChat: one chat that never ends"](https://gist.github.com/VictorTaelin/91837951a5ce5b38f341ec1ba1df6449). The prompt, the tree, view and tail rules and the recall tools are Stanislav Hiznicenco's own design and prompt on top of it, first built as the pi extension pi-unii. Pygmy is that engine as a standalone project; `adapters/pi` is pi-unii on top of it, not yet switched on (see `adapters/pi/README.md`).
+The idea and the algorithm are from Victor Taelin's [gist on a chat that never ends](https://gist.github.com/VictorTaelin/91837951a5ce5b38f341ec1ba1df6449). The prompt, the tree, view and tail rules and the recall tools are Stanislav Hiznicenco's own design and prompt on top of it. `adapters/pi` runs the same engine inside pi (see `adapters/pi/README.md`).
 
 The text the model reads, its sections and the settings that change it: [docs/prompt.md](docs/prompt.md).
 
@@ -66,7 +66,7 @@ A profile is a named set of settings. They are per chat (per repo).
 | `agentName` | one word: the name in the prompt and, lowercase, the label of the assistant's messages in the view | `Pygmy` | same | same |
 | `historySearch` | command template with `{q}` for history outside the chat; empty: the prompt has no such line | empty | same | same |
 
-`prefixKb` of pi-unii (the size of pi's own prefix in split mode) has no meaning outside pi and is not a setting.
+`prefixKb` (the size of pi's own prefix in split mode) is a pi adapter flag (`--pygmy-prefix-kb`), not a setting.
 
 **Files.** `~/.pygmy/config.json` (user) and `<repo>/.pygmy.json` (repo) have one shape:
 
@@ -124,25 +124,23 @@ pygmy pins
 | `PYGMY_START_WAIT_MS` | how long a starting daemon waits for the start lock | 5000 |
 | `PYGMY_PROFILE`, `PYGMY_TAIL_KB`, ... | see Profiles | |
 
-**Old `UNII_*` variables are not read.** If one of these is set, the daemon, the proxy and the CLI refuse to start and name the `PYGMY_*` variable to use instead: `UNII_` + `HOME`, `REPO`, `MODEL`, `START_WAIT_MS`, `UPSTREAM_URL`, `UPSTREAM_HEADERS_FILE`, `PROXY_PORT`, `PROXY_UPSTREAM`, `PROXY_MODE`, `PROXY_MERGE_SYSTEM`, `PROXY_SYSTEM_PLACEMENT`, `PROXY_RECORD`, `PROXY_WINDOW`, `PROXY_PLAN_MS`, `PROXY_TIMEOUT_MS`, `TAIL_KB`, `TAIL_STEP_KB`, `VIEW_LOW_KB`, `VIEW_HIGH_KB`, `CONCURRENCY`. Other `UNII_*` variables, such as `UNII_DEBUG_PAYLOAD_FILE` and `UNII_PROMPT` of pi-unii, are not touched. Data of the old project in `~/.unii` is not read or moved.
-
 ## Layout
 
 ```
 packages/core/       the engine: tree, view, tail, budget, compactor, store, turn planning, settings (no agent code)
 packages/daemon/     daemon, proxy, ipc, start lock, summarizer client, the `pygmy` CLI
 adapters/claude-code the Claude Code notes
-adapters/pi          the pi extension: pi-unii's commands, flags and tools on packages/core (replaces the pi-unii folder)
+adapters/pi          the pi extension: --pygmy* flags, /pygmy command, recall tools and read-only side sessions on packages/core
 docs/                the daemon protocol (version 1), the prompt, the roadmap
-scripts/             the live check and the phase B gate
+scripts/             the live check
 assets/              icons
 mina/                project knowledge for coding agents (Mina); AGENTS.md and CLAUDE.md point agents to it
 .github/             CI (tests on Ubuntu and macOS) and issue templates
 ```
 
-`packages/core` is a copy of pi-unii's `core/` and of the storage and compactor parts of its `boundary/`, with the turn-building logic (`planTurn`) as one pure function that the daemon calls. Rendered text (kind labels `user`, `unii`, `tool`, `echo`, `work`, `note`; tags `<chat>`, `<pinned>`, `<recent>`; the `now:` line; the summarizer prompt) is unchanged, so chats stay compatible with pi-unii.
+`packages/core` holds the engine, with the turn-building logic (`planTurn`) as one pure function that the daemon and the pi adapter call. Rendered text (kind labels `user`, `pygmy` (shown as the lowercase `agentName`), `tool`, `echo`, `work`, `note`; tags `<chat>`, `<pinned>`, `<recent>`; the `now:` line; the summarizer prompt) is pinned by tests.
 
-Data lives in `$PYGMY_HOME` (`daemon.json`, `daemon.sock`, `daemon.log`, `proxy.*`, `chats/<slug>/` with `main/`, `tree/`, `view.json`, `pins.json`, `errors.jsonl`, ...; the chat layout is pi-unii's). The daemon listens only on a Unix socket in a 0700 directory; the bearer token is in `daemon.json` (0600). A start lock is meant to keep one daemon per home (it has a known race, see Limits); each chat has a per-chat lock with the owner's pid, which stops two writers on one chat in any case.
+Data lives in `$PYGMY_HOME` (`daemon.json`, `daemon.sock`, `daemon.log`, `proxy.*`, `chats/<slug>/` with `main/`, `tree/`, `view.json`, `pins.json`, `errors.jsonl`, ...). The daemon listens only on a Unix socket in a 0700 directory; the bearer token is in `daemon.json` (0600). A start lock is meant to keep one daemon per home (it has a known race, see Limits); each chat has a per-chat lock with the owner's pid, which stops two writers on one chat in any case.
 
 ## Protocol
 
@@ -155,7 +153,7 @@ npm test
 # = env -u NODE_OPTIONS node --experimental-strip-types --test 'packages/*/test/*.test.ts' 'adapters/*/test/*.test.ts'
 ```
 
-Tests use temp directories, a fake summarizer or a fake HTTP upstream on 127.0.0.1, and never touch `~/.pygmy`. The tests that compare with pi-unii (daemon parity, `adapters/pi` parity and store compatibility) read pi-unii read-only from `~/.pi/agent/packages/pi-unii` (or `PYGMY_PARITY_PI_UNII`) and are skipped with a message when that folder does not exist. `adapters/pi` tests set `HOME` to a temp directory, so the real `~/.pi/agent/unii` is never opened.
+Tests use temp directories, a fake summarizer or a fake HTTP upstream on 127.0.0.1, and never touch `~/.pygmy`. `adapters/pi` tests set `HOME` to a temp directory, so the real `~/.pi/agent/pygmy` is never opened.
 
 ## Limits
 

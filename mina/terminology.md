@@ -1,8 +1,8 @@
 # Terminology
 
-- chat — the one never-ending conversation of a repository (a subdirectory or git worktree maps to its repo's chat). Stored under `chats/<slug>/` (daemon) or `~/.pi/agent/unii/<slug>/` (pi).
+- chat — the one never-ending conversation of a repository (a subdirectory or git worktree maps to its repo's chat). Stored under `chats/<slug>/` (daemon) or `~/.pi/agent/pygmy/<slug>/` (pi).
 - message — one logged item with a kind and text; append-only, never rewritten.
-- kind — `user`, `unii` (the assistant; rendered with the lowercase `agentName` label), `tool`, `echo` (a tool result), `work` (an agent's report), `note` (session markers, imported memories).
+- kind — `user`, `pygmy` (the assistant; rendered with the lowercase `agentName` label), `tool`, `echo` (a tool result), `work` (an agent's report), `note` (session markers, imported memories).
 - leaf — the summary line (at most 512 bytes) of one message.
 - merge — the summary line of two sibling nodes; nodes are addressed `id+n` (`n` a power of 2, `id` a multiple of `n`).
 - tree — all leaves and merges of a chat (`packages/core/src/tree.ts:36`).
@@ -22,8 +22,6 @@
 - layer — where a setting value comes from: flag, env, repo (`.pygmy.json`), user (`~/.pygmy/config.json`), default.
 - compactor — the background worker that builds leaves and merges with the summarizer model.
 - upstream — the Anthropic API base URL the proxy forwards to and the compactor calls.
-- split mode — pi only: a resumed pi session keeps its old history as pi sent it and adds unii after a boundary.
-- pi-unii — the original pi extension; the parity reference for this repo.
-- parity tests — tests that compare pygmy's rendered text, summarizer requests and files with pi-unii byte for byte.
-- phase B gate — `scripts/phase-b-gate.mjs`: pi-unii's own suite run against `packages/core`.
+- split mode — pi only: a resumed pi session keeps its old history as pi sent it and adds pygmy after a boundary.
 - proxy gate — the check that decides whether a `/v1/messages` call is a main-loop call to rewrite.
+- read-only side session — pi only: a second pi on a chat another process holds (or `--pygmy-read`); sends a frozen snapshot, reads through `ChatReader`, writes nothing.

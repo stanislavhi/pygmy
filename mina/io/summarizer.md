@@ -35,4 +35,4 @@ sequenceDiagram
 
 ## Costs and numbers
 
-Haiku p50 about 1.7 s, p95 about 10 s per call (measured with pi-unii).
+Haiku p50 about 1.7 s, p95 about 10 s per call (measured before the fork of this repo).

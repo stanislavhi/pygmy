@@ -7,7 +7,7 @@ Index of all Mina files for pygmy. Read this first; load only what the task need
 - [architecture.md](architecture.md) — functional core / imperative shell, dependency rules, concept→folder mapping — read when deciding where new code goes or adding a package or adapter.
 - [terminology.md](terminology.md) — domain terms (chat, leaf, view, tail, pin, zoom, fallback, ...) — read when a term in code, docs or a request is unclear.
 - [practices.md](practices.md) — patterns and antipatterns with rationale — read when writing or reviewing any change.
-- [build-test.md](build-test.md) — test commands, parity setup, live check, test strategy, CI — read when running, adding or debugging tests.
+- [build-test.md](build-test.md) — test commands, live check, test strategy, CI — read when running, adding or debugging tests.
 
 ## core/
 - [core/engine.md](core/engine.md) — tree, view, tail, budget, planTurn, pins, zoom: invariants and helpers — read when changing what the model sees or how a turn is planned.
@@ -23,7 +23,7 @@ Index of all Mina files for pygmy. Read this first; load only what the task need
 - [daemon/cli.md](daemon/cli.md) — `pygmy` commands, flags, launch overrides — read when adding or changing a CLI command or flag.
 
 ## adapters/
-- [adapters/pi.md](adapters/pi.md) — pi extension contract, files, switch and rollback — read when changing `adapters/pi` or after a pi update.
+- [adapters/pi.md](adapters/pi.md) — pi extension contract, read-only side sessions, files, install — read when changing `adapters/pi` or after a pi update.
 
 ## tmp/ (untracked, never authoritative)
 Scratchpads, handovers, plans.

@@ -4,7 +4,7 @@ Related: [summarizer.md](summarizer.md), [../core/engine.md](../core/engine.md),
 
 ## Layout
 
-One directory per chat, the same layout for the daemon (`$PYGMY_HOME/chats/<slug>/`) and pi (`~/.pi/agent/unii/<slug>/`): `main/` (verbatim message log, day files), `tree/` (node records), `view.json`, `pins.json`, `errors.jsonl`, `metrics.jsonl`, a lock file with the owner's pid. The slug comes from the repo key (`repoKey` `packages/core/src/io/repo.ts:6`, `slugOf` `:19`, `chatDir` `:25`).
+One directory per chat, the same layout for the daemon (`$PYGMY_HOME/chats/<slug>/`) and pi (`~/.pi/agent/pygmy/<slug>/`): `main/` (verbatim message log, day files), `tree/` (node records), `view.json`, `pins.json`, `errors.jsonl`, `metrics.jsonl`, a lock file with the owner's pid. The slug comes from the repo key (`repoKey` `packages/core/src/io/repo.ts:6`, `slugOf` `:19`, `chatDir` `:25`).
 
 ## Contract
 
@@ -13,8 +13,8 @@ One directory per chat, the same layout for the daemon (`$PYGMY_HOME/chats/<slug
 - Loading: `loadMessages` (`:199`) and `loadTree` (`:228`) rebuild state on open; a torn last line is cut by the owner.
 - JSON state (`view.json`, `pins.json`) is written whole via `writeJson` (`:410`).
 - Error and metric logs are capped at 1 MB each (`ERRORS_MAX_BYTES`, `METRICS_MAX_BYTES` `:46`, `:49`).
-- `IMPORT_MARKER` (`:81`) marks a chat being rebuilt by pi's `/unii import-all --reset`.
-- Compatibility: a chat written by pygmy opens in pi-unii and the other way round (`adapters/pi/test/store-compat.test.ts`). Changing the layout breaks this and is a **Changed** entry in `CHANGELOG.md`.
+- `IMPORT_MARKER` (`:81`) marks a chat being rebuilt by pi's `/pygmy import-all --reset`.
+- Changing the layout breaks existing chats and is a **Changed** entry in `CHANGELOG.md`.
 
 ## Read-only reader
 

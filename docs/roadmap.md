@@ -15,7 +15,7 @@ Version 0.1.0 (`v0.1.0`), MIT. What is planned, what still needs checking, and t
 
 - On the current Claude Code release (only 2.1.329 is recorded): `agentName`, the system-first message order from turn 1, the prompt with and without a docs map and `historySearch`. `npm run live-check` covers these.
 - Interactive `pygmy claude` over days in one repo, which headless runs do not cover: tail jumps and summarizer merges (from about 256 KB of history), subagent (`Agent`) calls, and whether interactive mode sends the same request shape as `-p`.
-- pi adapter in a real pi session: first turn, `/unii status`, cache reads from turn 2; cross-chat recall on large chats (the first `chats` call, and whether the model passes `chat` on every follow-up).
+- pi adapter in a real pi session: first turn, `/pygmy status`, read-only side sessions next to a writing one, cache reads from turn 2; cross-chat recall on large chats (the first `chats` call, and whether the model passes `chat` on every follow-up).
 - A recall evaluation against plain compaction: questions about details 1-2 days old, answers checked against the raw transcript. Recall evidence so far is spot checks only.
 
 ## 3. Release blockers
@@ -65,7 +65,7 @@ Code changes needed for more formats:
 
 | | TypeScript (current) | Rust |
 |---|---|---|
-| Core shared with pi | one implementation; pi extensions must be TS | second core, every fix twice; `buildTurn` copy already needed a parity test |
+| Core shared with pi | one implementation; pi extensions must be TS | second core, every fix twice |
 | Tests | all in TS | rewrite needed |
 | Bottleneck | network: Opus calls of seconds, Haiku p50 ~1.7 s, p95 ~10 s; proxy parses a few hundred KB of JSON per call | same network bound |
 | Bugs found so far | API rules, cache order, keys, auth; not memory or type errors | would not have prevented them |
@@ -88,8 +88,6 @@ Code changes needed for more formats:
 - Carried reminders sit inside `<recent>` (before `</recent>\nnow:`); the model reads them as transcript. Clearer after `</recent>`.
 - `proxy.ts:429`: the no-fit fallback uses a flag/env-raised window; a fallback has no alternatives, so a too-long 400 goes straight to Claude Code. Use `Math.min(window, modelWindow)` as at `:415`.
 - `checkOverrides` (`settings.ts:211-214`) calls `checkValues` without `layer`/`ignored`; works only because repo-only branches never run there.
-- Parity scenario 2 of the daemon compared loosely: fixed (concurrency 1, one append per message, each settled before the next; strict compare of every summarizer request, `m`/`q`). Budgets equal pi-unii's only when the client passes the same fixed bytes (`TOOLS_ALLOWANCE`) and pi has no prefix.
-- The phase B gate re-exports only `core/*.ts`; the io, split mode, `prefixKb`, `limitCompaction`, the pi-ai types and pi's store paths are exercised by `adapters/pi/test` instead (which runs on `packages/core/src/io`).
 - `ChatHandle` takes a `planTurn` test seam (used to test the budget callback).
 - `turnKb` over 768 is rejected from a flag, env or user file, and clamped in the repo file.
 - Proxy restart between an unanswered turn and its answered resume can store that user message twice (pending-to-real key map is in memory).
@@ -97,7 +95,7 @@ Code changes needed for more formats:
 - Two sessions with the same first text and the same text-only first answer are one conversation (documented, tested).
 - `pygmy claude` does not forward SIGINT to the child (terminal process group handles it); SIGTERM and SIGHUP are forwarded.
 - Store never shrinks; no size report or cap for long-lived chats.
-- `packages/core/src/io/store.ts` still has pi-specific text ("/unii import-all").
+- `packages/core/src/io/store.ts` still has pi-specific text ("/pygmy import-all").
 - `prefixKb` not exposed (pi-only concept).
 - In turn 1 the model cannot pin the user's message: it is stored only after the first answer exists, and the prompt does not say so (seen in every live run).
 - With no docs map, `prompt.ts` lines 77, 79 and 81-84 still mention "the doc" / "the docs".
@@ -108,8 +106,7 @@ Code changes needed for more formats:
 - Retry chain: a 400 on the first attempt can cost up to 2 extra upstream calls until the per-repo switch.
 - Start lock can have two holders, so two daemons can race for `daemon.sock`: CI on macOS (2026-11-27) failed `S-3: concurrent takers in separate processes` (`packages/daemon/test/startup.test.ts:173`) with `holder 10 overlapped`; the same code passed 5 other runs. Likely path in `takeStartLock` (`packages/daemon/src/startlock.ts:40`): when the holder releases between a waiter's failed `linkSync` and its `pidIn`, the read fails, `young` is false (file gone), so the waiter treats the lock as stale and renames whatever lock is at the path by then, a new holder's; if a third process links in before the waiter links it back, the link-back fails with EEXIST and the new holder loses its lock without knowing. Fix direction: when the lock is gone, retry the link at once instead of the stale path; compare the inode before and after the rename.
 - pi adapter loads straight from the working tree (`adapters/pi/src` imports `../../../packages/core/src`, pi loads with `moduleCache: false`): any core edit changes a pi that loads the adapter from that working copy on its next session. Load it from a worktree of a tag.
-- `adapters/pi/test/parity.test.ts:20,33,47` and `store-compat.test.ts:144,149` skip silently when pi-unii is missing; add a `PYGMY_REQUIRE_PARITY=1` mode that fails instead.
-- After a wait, `planTurn` re-runs the early budget check with real leaf sizes (`session.ts:698`, `turn-plan.ts:122`): stricter than pi-unii, never looser. No test covers "early check fails only after the wait".
+- After a wait, `planTurn` re-runs the early budget check with real leaf sizes (`session.ts:698`, `turn-plan.ts:122`): stricter than a size-only re-plan, never looser. No test covers "early check fails only after the wait".
 - `io/llm.ts` `LlmReply` lacks `errorMessage`/`stopReason`; `adapters/pi/src/llm.ts:25,30` casts with `as any`.
 - Cross-chat recall (pi adapter): when this repo's chat is locked by another pi, `zoom` with `chat` = the own slug returns the inactive text, though the read-only reader could serve it.
 - Cross-chat recall: every signature change re-reads and parses all day files of that chat (no incremental append); a zoom into a live 10 MB chat can parse main and tree on each call.
@@ -117,9 +114,9 @@ Code changes needed for more formats:
 - Cross-chat recall: the top-lines result counts messages twice (`details.n` may differ from the text shown; only "top lines" is logged).
 - Once per Claude Code session, turn 2's first call writes about 4.2-4.6k tokens to the cache: the deferred-tools notice that arrives during turn 1 is appended to the merged system message.
 
-## 7. pi adapter (inherited from pi-unii)
+## 7. pi adapter
 
-- Off-guard: when unii is off (rpc mode, non-TUI), `pi -c` on a large session sent the raw transcript (1,434,524 > 1,000,000 tokens, `prompt is too long`). No guard built.
+- Off-guard: when pygmy is off (rpc mode, non-TUI), `pi -c` on a large session sent the raw transcript (1,434,524 > 1,000,000 tokens, `prompt is too long`). No guard built.
 - Runs only in TUI mode, not in rpc mode.
 - `limitCompaction` relies on pi passing the same `preparation` object, uncloned; recheck after pi updates.
 - Loads with `-e` in pi 1.5.2 and 1.6.1 (`pi -p "reply ok"`, 2026-11-27).
@@ -143,5 +140,5 @@ Code changes needed for more formats:
   | Leaf and merge jobs | in memory, rebuilt on open | durable tasks, resumed after a crash |
 
   Size: small, `planTurn`, budget and prompt are already pure in `packages/core`. Costs: API marked experimental ("changes without notice"), 7 breaking changes in 1.6.1 alone, storage written by a newer Harness not readable by an older one; needs an exact version pin and a re-test per bump. SDK only, no TUI. pi 1.6.1 does not depend on it (only `pi-ai`, `pi-agent-core`). Trigger: pi itself moves onto pi-durable (then `adapters/pi` moves anyway), or someone building on pi-durable asks.
-- pi-durable as the daemon's store: not planned. It has no cross-process locking ("one process writes a storage at a time"), so `start.lock`, socket checks and per-chat locks stay; its JSONL/SQLite format would end store compatibility with pi-unii and `adapters/pi`; a crash today only loses pending leaves, rebuilt from the verbatim log on open.
+- pi-durable as the daemon's store: not planned. It has no cross-process locking ("one process writes a storage at a time"), so `start.lock`, socket checks and per-chat locks stay; its JSONL/SQLite format would end store compatibility between the daemon and `adapters/pi`; a crash today only loses pending leaves, rebuilt from the verbatim log on open.
 - pygmy as a standalone agent harness (on pi-durable): full control of context, durability and tools in one program. Costs: weeks of work (TUI, provider login, permission prompts, MCP, subagents); competes with pi and Claude Code instead of plugging into them. Trigger: long unattended agent runs where losing a turn to a crash costs real work.

@@ -7,7 +7,7 @@ export interface AppendMeta {
   key?: string;
 }
 
-// pi-unii's Store.appendMessage has no room for agent/key and its index is private, so this mirrors its write path.
+// Store.appendMessage has no room for agent/key and its index is private, so this mirrors its write path.
 export class DaemonStore extends Store {
   keys = new Map<string, number>();
 

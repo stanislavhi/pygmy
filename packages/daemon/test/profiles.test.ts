@@ -74,7 +74,7 @@ test("settings: flags and env of a client (POST /v1/overrides) beat the files an
   assert.equal((await r.call("POST", "/v1/overrides", { repo: r.repo, flags: { nope: 1 }, env: {} })).status, 400);
 });
 
-test("settings: the daemon's own PYGMY_* env is the env layer; a bad value or an old UNII_ variable stops the start", async () => {
+test("settings: the daemon's own PYGMY_* env is the env layer; a bad value stops the start", async () => {
   const home = mkdir("pygmy-home-");
   const d = await startDaemon({ home, env: { PYGMY_HOME: home, PYGMY_TAIL_KB: "111" }, llm: null });
   try {
@@ -87,7 +87,6 @@ test("settings: the daemon's own PYGMY_* env is the env layer; a bad value or an
   }
   const h2 = mkdir("pygmy-home-");
   await assert.rejects(startDaemon({ home: h2, env: { PYGMY_HOME: h2, PYGMY_TAIL_KB: "x" }, llm: null }), /PYGMY_TAIL_KB must be a number/);
-  await assert.rejects(startDaemon({ home: h2, env: { PYGMY_HOME: h2, UNII_TAIL_KB: "5" }, llm: null }), /UNII_TAIL_KB is no longer read; set PYGMY_TAIL_KB/);
   assert.equal(fs.existsSync(join(h2, "daemon.sock")), false);
 });
 

@@ -25,7 +25,7 @@ The protocol number is a major version: adding an endpoint or an optional field 
 | --- | --- |
 | `GET /v1/hello` | `{ok: true, protocol: 1, version, pid}` |
 | `GET /v1/health` | `{ok: true, pid, version, protocol}` |
-| `POST /v1/append {repo, agent, items}` | `{ids}`, one per item. Item: `{kind, text, key?}`. `kind` is one of `user`, `unii`, `tool`, `echo`, `work`, `note` (the labels are rendered as they are; see below). `text` is at most 30000 characters: split longer text into several items and clip echoes. At most 10000 items. A `key` (1-200 characters) that is already stored in this chat returns the stored id and stores nothing, so a client may resend its history. |
+| `POST /v1/append {repo, agent, items}` | `{ids}`, one per item. Item: `{kind, text, key?}`. `kind` is one of `user`, `pygmy`, `tool`, `echo`, `work`, `note` (the labels are rendered as they are; see below). `text` is at most 30000 characters: split longer text into several items and clip echoes. At most 10000 items. A `key` (1-200 characters) that is already stored in this chat returns the stored id and stores nothing, so a client may resend its history. |
 | `POST /v1/context {repo, agent, window?, maxOutput?, fixedBytes?, turnBytes?, deadline?, session?, turn?}` | a context result (below) |
 | `POST /v1/usage {repo, agent, session?, input, cacheRead, cacheWrite, output, sentBytes}` | `{ok}`. One model call of the client: calibrates bytes per token, sets the anchor the next `/v1/context` budgets with, and adds to the turn's cache metric. |
 | `POST /v1/begin {repo, agent, session?}`, `POST /v1/end {repo, agent, session?}` | `{ok}`. Turn gate: between them the compactor starts at most one job (a leaf of the last 64 messages, newest first). `/v1/end` resumes it and writes one `metrics.jsonl` line if `/v1/usage` calls came in. A turn left open is closed after 10 minutes. |
@@ -72,7 +72,7 @@ Answer:
 
 ## Rendered text
 
-Kind labels (`user`, `unii`, `tool`, `echo`, `work`, `note`), the tags (`<chat>`, `<pinned>`, `<recent>`, the `now:` line) and the summarizer prompt are those of pi-unii, byte for byte, so chats written by either side stay valid. The stored kind of the assistant's text stays `unii`; the label shown in the view, tail, pins and zoom is the lowercase `agentName` (`pygmy` by default, `unii` with `agentName: Unii`), and the summarizer prompt and tasks name the agent the same way. The default `agentName` is therefore not byte-identical to pi-unii; `Unii` with a docs map and `historySearch` set to pi-unii's search command is.
+Kind labels (`user`, `pygmy`, `tool`, `echo`, `work`, `note`), the tags (`<chat>`, `<pinned>`, `<recent>`, the `now:` line) and the summarizer prompt are pinned by tests. The stored kind of the assistant's text is `pygmy`; the label shown in the view, tail, pins and zoom is the lowercase `agentName` (`pygmy` by default), and the summarizer prompt and tasks name the agent the same way.
 
 ## Errors
 

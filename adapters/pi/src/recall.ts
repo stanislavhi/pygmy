@@ -9,7 +9,7 @@ import type { Msg } from "../../../packages/core/src/io/store.ts";
 import type { Session } from "./session.ts";
 
 const PAGE_CHARS = 20000;
-export const INACTIVE = "unii inactive: this process does not hold the chat lock (another process owns it, or unii is off); zoom and date are unavailable.";
+export const INACTIVE = "pygmy inactive: this process does not hold the chat lock (another process owns it, or pygmy is off); zoom and date are unavailable.";
 export const active = (s: Session | undefined): Session | undefined => (s && s.store.held ? s : undefined);
 const NEED_ID_N = "zoom needs id and n (or neither, with chat, for the top lines of that chat)";
 
@@ -125,9 +125,12 @@ export interface ZoomParams {
   page?: number;
   depth?: number;
 }
-export function runZoom(get: () => Session | undefined, r: ChatReader, p: ZoomParams): Result {
+/** `side`: the slug of the chat a read-only side session reads; without a writing session, "this chat" is read through the reader. */
+export function runZoom(get: () => Session | undefined, r: ChatReader, p: ZoomParams, side?: string): Result {
   const s = get();
-  const other = p.chat === undefined ? undefined : resolveChat(r, ownSlug(s), p.chat);
+  const own = ownSlug(s) ?? side;
+  let other = p.chat === undefined ? undefined : resolveChat(r, own, p.chat);
+  if (other === undefined && !active(s) && side !== undefined) other = side;
   const page = p.page ?? 1;
   if (other !== undefined) {
     const text = zoomChat(r, other, p.id, p.n, page, p.depth ?? 1);
@@ -140,9 +143,11 @@ export function runZoom(get: () => Session | undefined, r: ChatReader, p: ZoomPa
   return { text: zoom(a, p.id, p.n, page, p.depth ?? 1), details: { id: p.id, n: p.n, page } }; // details: the log keeps only this pointer
 }
 
-export function runDate(get: () => Session | undefined, r: ChatReader, p: { chat?: string; id: number }): Result {
+export function runDate(get: () => Session | undefined, r: ChatReader, p: { chat?: string; id: number }, side?: string): Result {
   const s = get();
-  const other = p.chat === undefined ? undefined : resolveChat(r, ownSlug(s), p.chat);
+  const own = ownSlug(s) ?? side;
+  let other = p.chat === undefined ? undefined : resolveChat(r, own, p.chat);
+  if (other === undefined && !active(s) && side !== undefined) other = side;
   if (other !== undefined) return { text: dateChat(r, other, p.id), details: { chat: other, id: p.id } };
   const a = active(s);
   if (!a) return { text: INACTIVE };

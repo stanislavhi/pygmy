@@ -11,7 +11,7 @@ import type { Llm } from "./llm.ts";
 
 const KB = 1024;
 const PAGE_CHARS = 20000;
-export const KINDS: readonly Kind[] = ["user", "unii", "tool", "echo", "work", "note"];
+export const KINDS: readonly Kind[] = ["user", "pygmy", "tool", "echo", "work", "note"];
 
 export class UserError extends Error {}
 
@@ -252,7 +252,7 @@ export class ChatHandle {
     });
   }
 
-  /** Tokens of one model call of the client: calibration, anchor and the turn's cache metric (as Session.noteUsage in pi-unii). */
+  /** Tokens of one model call of the client: calibration, anchor and the turn's cache metric (as Session.noteUsage in the pi adapter). */
   usage(u: Usage, agent?: string, session?: string): Promise<void> {
     return this.#run(() => {
       const S = this.#sess(agent, session);
@@ -406,7 +406,7 @@ export class ChatHandle {
   }
 
   #window = (model: number | undefined): number | undefined => windowFor(model, this.limits.window, this.limits.windowRaise);
-  #label = (kind: string): string => (kind === "unii" ? this.limits.agentName.toLowerCase() : kind);
+  #label = (kind: string): string => (kind === "pygmy" ? this.limits.agentName.toLowerCase() : kind);
 
   #prompt(repo: string | undefined): string {
     return promptFor({ agentName: this.limits.agentName, docs: !!repo && !!this.#docs.read(repo), historySearch: this.limits.historySearch });

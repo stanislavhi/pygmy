@@ -12,13 +12,13 @@ const loop = () => [
 ];
 const kv = (xs: any[]) => xs.map((x) => [x.kind, x.text]);
 
-test("parser: text turn and tool loop give pi-unii's kinds; thinking is never logged", () => {
+test("parser: text turn and tool loop give the core kinds; thinking is never logged", () => {
   assert.deepEqual(kv(toItems(loop())), [
     ["user", "run ls"],
-    ["unii", "ok, listing"],
+    ["pygmy", "ok, listing"],
     ["tool", 'Bash {"command":"ls"}'],
     ["echo", "a\nb"],
-    ["unii", "done"],
+    ["pygmy", "done"],
   ]);
   const it = toItems(loop());
   assert.equal(it[2].key, "tu:toolu_1");
@@ -77,7 +77,7 @@ test("parser: keys are stable across resends, tied to position and content", () 
   assert.notEqual(z[2], x[2], "same last message after a different history is another key");
 });
 
-test("parser: long text is split like pi-unii (MAX_CHARS parts, distinct keys)", () => {
+test("parser: long text is split like the pi adapter (MAX_CHARS parts, distinct keys)", () => {
   const it = toItems([user("a".repeat(MAX_CHARS * 2 + 5))]);
   assert.deepEqual(it.map((x) => x.text.length), [MAX_CHARS, MAX_CHARS, 5]);
   assert.equal(new Set(it.map((x) => x.key)).size, 3);

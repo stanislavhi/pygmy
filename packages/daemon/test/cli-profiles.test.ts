@@ -8,7 +8,6 @@ import { fileURLToPath } from "node:url";
 import { after } from "node:test";
 import { mkdir } from "./helpers.ts";
 import { splitClaudeArgs } from "../src/cli.ts";
-import { startProxy } from "../src/proxy.ts";
 
 const exec = promisify(execFile);
 const CLI = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
@@ -78,25 +77,12 @@ test("pygmy claude: an unknown profile, a bad flag or a bad repo file stops befo
   assert.equal(fs.existsSync(join(bin, "seen.json")), false, "claude never ran");
 });
 
-test("an old UNII_* variable stops the CLI (every command), the daemon and the proxy with the new name, and creates nothing", async () => {
-  const home = mkdir("pygmy-home-");
-  const repo = mkdir("pygmy-repo-");
-  for (const args of [["ensure"], ["status"], ["claude"], ["proxy"]]) {
-    const r = await pygmy(join(home, "h"), repo, args, { UNII_PROXY_PORT: "5" });
-    assert.equal(r.code, 1, args.join(" "));
-    assert.match(r.err, /UNII_PROXY_PORT is no longer read; set PYGMY_PROXY_PORT/);
-  }
-  assert.equal(fs.existsSync(join(home, "h")), false, "nothing was created");
-  await assert.rejects(startProxy({ home, env: { PYGMY_HOME: home, UNII_HOME: "/x" } }), /UNII_HOME is no longer read; set PYGMY_HOME/);
-});
-
-test("the CLI is `pygmy`: usage and errors say so, and no text names the old command", async () => {
+test("the CLI is `pygmy`: usage and errors say so", async () => {
   const home = mkdir("pygmy-home-");
   const r = await pygmy(home, home, ["frobnicate"]);
   assert.equal(r.code, 1);
   assert.match(r.err, /pygmy ensure/);
   assert.match(r.err, /pygmy claude/);
-  assert.doesNotMatch(r.err, /\bunii\b/i);
   const z = await pygmy(home, home, ["zoom", "0", "1"]);
   assert.match(z.err, /run `pygmy ensure`/);
   const pkg = JSON.parse(fs.readFileSync(new URL("../../../package.json", import.meta.url), "utf8"));

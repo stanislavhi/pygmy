@@ -13,9 +13,9 @@ import { chatsList, dateChat, resolveChat, runDate, runZoom, topNodes, zoom, zoo
 import { toLogItems } from "../../../packages/core/src/io/logger.ts";
 import { Tree } from "../../../packages/core/src/tree.ts";
 import { viewLine } from "../../../packages/core/src/render.ts";
-import { UNII_PROMPT } from "../../../packages/core/src/prompt.ts";
+import { PI_PROMPT } from "../../../packages/core/src/prompt.ts";
 
-const tmp = () => fs.realpathSync(fs.mkdtempSync(join(os.tmpdir(), "unii-xchat-")));
+const tmp = () => fs.realpathSync(fs.mkdtempSync(join(os.tmpdir(), "pygmy-xchat-")));
 const day = (i: number) => Date.UTC(2026, 0, 1 + i, 12);
 const local = (ms: number) => {
   const d = new Date(ms);
@@ -27,7 +27,7 @@ function mkChat(root: string, slug: string, n: number, long = -1): string {
   const dir = join(root, slug);
   fs.mkdirSync(dir, { recursive: true });
   const st = new Store(dir);
-  for (let i = 0; i < n; i++) st.appendMessage(i % 2 ? "unii" : "user", i === long ? "x".repeat(45_000) : `msg ${i}`, day(i));
+  for (let i = 0; i < n; i++) st.appendMessage(i % 2 ? "pygmy" : "user", i === long ? "x".repeat(45_000) : `msg ${i}`, day(i));
   const node = (l: number, i: number, text: string, ids?: string[]) => st.appendNode({ l, i, text, size: Buffer.byteLength(text), ...(ids && { ids }) });
   for (let i = 0; i < n - 1; i++) node(0, i, `sum ${i}`);
   if (n >= 4) {
@@ -171,7 +171,7 @@ test("zoomChat: top lines, depth below them, n=1 pages, errors; every result has
   assert.equal(top, H + "0+4|[Jan 1-4] quad zero\n4+2|(not summarized yet: zoom it)\n6+1|(not summarized yet: zoom it)");
   assert.equal(zoomChat(r, "app-aaaaaaaaaaaa", 0, 4, 1, 2).split("\n").length, 1 + 4);
   assert.equal(zoomChat(r, "app-aaaaaaaaaaaa", 0, 4), H + "0+2|[Jan 1-2] pair (chat)zero {fin_table}\n2+2|[Jan 3-4] pair one");
-  assert.equal(zoomChat(r, "app-aaaaaaaaaaaa", 3, 1), H + "message 3 (unii):\nmsg 3");
+  assert.equal(zoomChat(r, "app-aaaaaaaaaaaa", 3, 1), H + "message 3 (pygmy):\nmsg 3");
   const page = zoomChat(r, "app-aaaaaaaaaaaa", 6, 1);
   assert.ok(page.startsWith(H + "message 6 (user), page 1 of 3; zoom(6, 1, page 2, chat \"app-aaaaaaaaaaaa\") for the next:\n"));
   assert.ok(zoomChat(r, "app-aaaaaaaaaaaa", 6, 1, 3).startsWith(H + "message 6 (user), page 3 of 3;"));
@@ -248,8 +248,8 @@ test("runZoom and runDate: another chat works without any lock; own chat and no 
     assert.deepEqual(runZoom(get, r, { chat: "app-aaaaaaaaaaaa", id: 2, n: 1 }).details, { chat: "app-aaaaaaaaaaaa", id: 2, n: 1, page: 1 });
     assert.deepEqual(runDate(get, r, { chat: "app-aaaaaaaaaaaa", id: 1 }).details, { chat: "app-aaaaaaaaaaaa", id: 1 });
   }
-  assert.match(runZoom(none, r, { id: 0, n: 1 }).text, /^unii inactive/);
-  assert.match(runDate(unheld, r, { id: 0 }).text, /^unii inactive/);
+  assert.match(runZoom(none, r, { id: 0, n: 1 }).text, /^pygmy inactive/);
+  assert.match(runDate(unheld, r, { id: 0 }).text, /^pygmy inactive/);
   assert.deepEqual(runZoom(held, r, { id: 1, n: 1 }), { text: "message 1 (user):\nown 1", details: { id: 1, n: 1, page: 1 } });
   assert.deepEqual(runZoom(held, r, { chat: "own-aaaaaaaaaaaa", id: 1, n: 1 }), runZoom(held, r, { id: 1, n: 1 })); // own slug = no chat
   assert.throws(() => runZoom(held, r, {}), /id and n/);
@@ -265,8 +265,8 @@ test("the log keeps a pointer that names the chat, never the other chat's text",
 });
 
 test("the prompt points at chats for other repos; a search line only when one is set", () => {
-  assert.match(UNII_PROMPT, /other repos' chats: `chats`, then zoom or date with chat/);
-  assert.ok(!UNII_PROMPT.includes("via bash"));
+  assert.match(PI_PROMPT, /other repos' chats: `chats`, then zoom or date with chat/);
+  assert.ok(!PI_PROMPT.includes("via bash"));
 });
 
 // pi hands `typebox` to extensions at run time; node cannot resolve it, so the tool shell is loaded with a stand-in.
@@ -293,8 +293,8 @@ test("the tool shell: zoom, date and chats take chat, pin and unpin stay own-cha
   assert.ok(z.content[0].text.startsWith("chat app-aaaaaaaaaaaa:\n0+4|"));
   assert.deepEqual(z.details, { chat: "app-aaaaaaaaaaaa", id: 0, n: 4, top: 1 });
   assert.match((await tools.get("chats").execute("c", {})).content[0].text, /^app-aaaaaaaaaaaa: 4 messages/);
-  assert.match((await tools.get("zoom").execute("c", { id: 0, n: 1 })).content[0].text, /^unii inactive/); // own chat, no lock
-  assert.match((await tools.get("pin").execute("c", { id: 0 })).content[0].text, /^unii inactive/);
+  assert.match((await tools.get("zoom").execute("c", { id: 0, n: 1 })).content[0].text, /^pygmy inactive/); // own chat, no lock
+  assert.match((await tools.get("pin").execute("c", { id: 0 })).content[0].text, /^pygmy inactive/);
   own.store.held = true;
   assert.equal((await tools.get("pin").execute("c", { id: 1 })).content[0].text, "pinned");
   assert.deepEqual(pins, ["pin 1"]);

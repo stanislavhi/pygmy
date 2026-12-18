@@ -13,11 +13,15 @@ export { zoom };
 const text = (t: string, details?: Record<string, number | string>) => ({ content: [{ type: "text" as const, text: t }], details });
 
 /** Where the chats live, resolved when used so a test can move HOME. */
-const uniiRoot = (): string => join(homedir(), ".pi", "agent", "unii");
+const chatsRoot = (): string => join(homedir(), ".pi", "agent", "pygmy");
 const CHAT_HINT = "Ids belong to the named chat: pass the same chat in every follow-up call into it.";
 const chatParam = Type.Optional(Type.String({ description: "Another repo's chat: its slug from `chats`, its name without the 12 hex, or the repo's absolute path. Omit for this chat." }));
 
-export function registerTools(pi: ExtensionAPI, get: () => Session | undefined, reader: ChatReader = new ChatReader(uniiRoot())): void {
+/** Shown by pin and unpin in a read-only side session. */
+export const READ_ONLY_PIN = "read-only side session: pin and unpin are done by the session that holds the chat";
+
+/** `side`: the chat slug of a read-only side session, when there is one. */
+export function registerTools(pi: ExtensionAPI, get: () => Session | undefined, reader: ChatReader = new ChatReader(chatsRoot()), side: () => string | undefined = () => undefined): void {
   pi.registerTool({
     name: "zoom",
     label: "zoom",
@@ -31,7 +35,7 @@ export function registerTools(pi: ExtensionAPI, get: () => Session | undefined, 
       chat: chatParam,
     }),
     async execute(_id, p) {
-      const r = runZoom(get, reader, p);
+      const r = runZoom(get, reader, p, side());
       return text(r.text, r.details);
     },
   });
@@ -41,18 +45,18 @@ export function registerTools(pi: ExtensionAPI, get: () => Session | undefined, 
     description: "The date and time of message id. With chat, of a message in another repo's chat. " + CHAT_HINT,
     parameters: Type.Object({ id: Type.Integer({ minimum: 0 }), chat: chatParam }),
     async execute(_id, p) {
-      const r = runDate(get, reader, p);
+      const r = runDate(get, reader, p, side());
       return text(r.text, r.details);
     },
   });
   pi.registerTool({
     name: "chats",
     label: "chats",
-    description: "List the unii chats of all repos (read-only): slug, message count, first and last date, a live owner pid, and which one is this chat. Pass a slug as chat to zoom or date to read another repo's chat.",
+    description: "List the pygmy chats of all repos (read-only): slug, message count, first and last date, a live owner pid, and which one is this chat. Pass a slug as chat to zoom or date to read another repo's chat.",
     parameters: Type.Object({}),
     async execute() {
       const s = get();
-      return text(chatsList(reader, s ? basename(s.store.dir) : undefined));
+      return text(chatsList(reader, s ? basename(s.store.dir) : side()));
     },
   });
   for (const [name, desc] of [
@@ -66,7 +70,7 @@ export function registerTools(pi: ExtensionAPI, get: () => Session | undefined, 
       parameters: Type.Object({ id: Type.Integer({ minimum: 0, description: "Message id" }) }),
       async execute(_id, p) {
         const s = active(get());
-        if (!s) return text(INACTIVE);
+        if (!s) return text(side() !== undefined ? READ_ONLY_PIN : INACTIVE);
         return text(name === "pin" ? s.pin(p.id) : s.unpin(p.id));
       },
     });

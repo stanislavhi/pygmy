@@ -2,7 +2,7 @@
 
 Style: **functional core, imperative shell**, with the shells as adapters to agent clients. Detected from the code, confirmed by the user when this file was merged.
 
-Signals: `packages/core/src/*.ts` are pure functions and classes over plain data (only `turn-plan.ts` imports `node:crypto`, for hashing); all file, lock and model I/O is in `packages/core/src/io/`; `packages/core` imports nothing from `packages/daemon` or `adapters/`; `planTurn` (`packages/core/src/turn-plan.ts:72`) is one pure function both shells call. pi-unii named the same split `core/` and `boundary/`.
+Signals: `packages/core/src/*.ts` are pure functions and classes over plain data (only `turn-plan.ts` imports `node:crypto`, for hashing); all file, lock and model I/O is in `packages/core/src/io/`; `packages/core` imports nothing from `packages/daemon` or `adapters/`; `planTurn` (`packages/core/src/turn-plan.ts:72`) is one pure function both shells call.
 
 ```mermaid
 flowchart LR

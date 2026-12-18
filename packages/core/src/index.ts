@@ -5,7 +5,7 @@ export { DOCS_MAP_PATH } from "./docs.ts";
 export { formatSummary, summarize } from "./metrics.ts";
 export { addPin, cleanPins, pinLine, removePin, renderPinned } from "./pins.ts";
 export { thinkingFor } from "./policy.ts";
-export { PI_UNII_SETTINGS, UNII_PROMPT, promptFor } from "./prompt.ts";
+export { PI_SETTINGS, PI_PROMPT, promptFor } from "./prompt.ts";
 export { renderBlocks, viewLine, viewLineBytes } from "./render.ts";
 export { PauseError } from "./retry.ts";
 export { TAIL_CLIP, chooseTail, cleanFrozenTail, clipTail, fitTail, frozenTailBytes, overhead, renderTailBlocks, tailMinSize, type FrozenTail } from "./tail.ts";

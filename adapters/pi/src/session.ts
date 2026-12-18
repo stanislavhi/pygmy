@@ -1,4 +1,4 @@
-// One unii chat open in this process: logs, view, tail, compactor, and the per-turn context.
+// One pygmy chat open in this process: logs, view, tail, compactor, and the per-turn context.
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { MAX_UNBUILT_BEFORE_TAIL, totalNodes } from "../../../packages/core/src/backlog.ts";
 import { Tree, nameOf } from "../../../packages/core/src/tree.ts";
@@ -11,7 +11,7 @@ import { boundaryKey, limitToPrefix, newestFitting, parseBoundary, projectedPref
 import { TOOLS_ALLOWANCE, anchorFor, calibrate, makeAnchor, measuredRatio, turnBudget, type AnchorRec, type Budget } from "../../../packages/core/src/budget.ts";
 import { DocsMapCache } from "../../../packages/core/src/io/docs.ts";
 import { DOCS_MAP_PATH } from "../../../packages/core/src/docs.ts";
-import { PI_UNII_SETTINGS, promptFor } from "../../../packages/core/src/prompt.ts";
+import { PI_SETTINGS, promptFor } from "../../../packages/core/src/prompt.ts";
 import { badValue } from "../../../packages/core/src/settings.ts";
 import { capTurn, messageBytes, newCapState, sliceTurn, type CapState, type TurnStart } from "../../../packages/core/src/turn.ts";
 import { planTurn } from "../../../packages/core/src/turn-plan.ts";
@@ -22,13 +22,13 @@ import { freshBash, freshBranchSummaries, selectImport, toLogItems } from "../..
 import { Store } from "../../../packages/core/src/io/store.ts";
 
 /**
- * pi-unii's prompt (agent "Unii", docs sentence, chats line), with a history-search line only when
+ * The pi prompt (agent "Pygmy", docs sentence, chats line), with a history-search line only when
  * PYGMY_HISTORY_SEARCH holds a valid template (a command with {q}); an invalid value is ignored.
  * Never taken from a settings default (those say "Pygmy").
  */
 export function promptOf(env: Record<string, string | undefined>): string {
   const search = env.PYGMY_HISTORY_SEARCH ?? "";
-  return promptFor({ ...PI_UNII_SETTINGS, historySearch: badValue("historySearch", search) ? "" : search });
+  return promptFor({ ...PI_SETTINGS, historySearch: badValue("historySearch", search) ? "" : search });
 }
 export const PROMPT = promptOf(process.env);
 
@@ -47,13 +47,13 @@ export interface Limits {
 /** Builds the compactor's model call; injected so tests need no model registry. */
 export type LlmFactory = (ctx: ExtensionContext, modelSpec: string, pinProvider: boolean) => Llm;
 
-/** pi's threshold compaction is cancelled only while the turn really sends the unii view; on a fallback turn pi's own context is sent and must stay bounded. */
-export const cancelThreshold = (session: Pick<Session, "usingView"> | undefined, reason: string): boolean => !!session && reason === "threshold" && session.usingView(); // split mode too: the prefix is frozen and unii bounds the rest
+/** pi's threshold compaction is cancelled only while the turn really sends the pygmy view; on a fallback turn pi's own context is sent and must stay bounded. */
+export const cancelThreshold = (session: Pick<Session, "usingView"> | undefined, reason: string): boolean => !!session && reason === "threshold" && session.usingView(); // split mode too: the prefix is frozen and pygmy bounds the rest
 
 const WAIT_CAP_MS = 60_000;
 const SHUTDOWN_CAP_MS = 30_000;
 const KB = 1024;
-const TOO_LARGE = "unii: fallback, newest messages that fit sent (view, tail and turn too large for the window)";
+const TOO_LARGE = "pygmy: fallback, newest messages that fit sent (view, tail and turn too large for the window)";
 
 interface Turn {
   viewMessage: any;
@@ -81,7 +81,7 @@ export class Session {
   private ctx: ExtensionContext;
   private chain: Promise<unknown> = Promise.resolve(); // beginTurn calls run one at a time
   private bashMark: number; // transcript `!cmd` results up to this timestamp are logged
-  private marks: Record<string, any>; // pi session id -> timestamp of the last message of it that unii logged; `<id>#boundary` -> split boundary
+  private marks: Record<string, any>; // pi session id -> timestamp of the last message of it that pygmy logged; `<id>#boundary` -> split boundary
   pins: number[] = []; // pinned message ids, ascending; rendered after </chat>
   private streaming = false;
   private usage = { cacheRead: 0, cacheWrite: 0, input: 0, calls: 0 }; // main-turn token use, summed over its calls
@@ -89,7 +89,7 @@ export class Session {
   private lastTailStart: number | undefined;
   tailState: FrozenTail | undefined; // the frozen tail; persisted in view.json
   private turnFlags: { viewChanged: boolean; tailStartChanged: boolean } | undefined;
-  boundary: Boundary | undefined; // split mode: set for a resumed session with pre-unii history
+  boundary: Boundary | undefined; // split mode: set for a resumed session with pre-pygmy history
   importing = false; // import-all is rewriting the chat: no logging and no turns meanwhile
   private catching = false; // the last turn fell back to pi's own context because the tree is not built yet
   private drainTimer: ReturnType<typeof setInterval> | undefined;
@@ -196,7 +196,7 @@ export class Session {
     let system = 0;
     try {
       const sp = this.ctx.getSystemPrompt?.() ?? "";
-      system = Buffer.byteLength(sp, "utf8") + (sp.includes(PROMPT) ? 0 : Buffer.byteLength(PROMPT, "utf8")); // unii appends its prompt in before_agent_start, which may not show in the measured one yet
+      system = Buffer.byteLength(sp, "utf8") + (sp.includes(PROMPT) ? 0 : Buffer.byteLength(PROMPT, "utf8")); // pygmy appends its prompt in before_agent_start, which may not show in the measured one yet
     } catch {}
     let tools = TOOLS_ALLOWANCE;
     try {
@@ -257,9 +257,9 @@ export class Session {
     return this.pins.length ? this.pinnedFor(this.pins).replace(/^<pinned>\n|<\/pinned>\n$/g, "").trimEnd() : "no pins";
   }
 
-  /** Newest message of kind "unii", for /unii pin without an id. */
-  lastUniiMessage(): number | undefined {
-    for (let i = this.tree.count - 1; i >= 0; i--) if (this.store.kinds[i] === "unii") return i;
+  /** Newest message of kind "pygmy", for /pygmy pin without an id. */
+  lastAgentMessage(): number | undefined {
+    for (let i = this.tree.count - 1; i >= 0; i--) if (this.store.kinds[i] === "pygmy") return i;
     return undefined;
   }
 
@@ -278,7 +278,7 @@ export class Session {
       else if (count > 0 || got.state !== "missing") {
         // Never rebuild silently: the view decides what the model sees.
         const why = got.state === "ok" ? "invalid" : got.state;
-        throw new Error(`view.json is ${why} in ${dir} while the log has ${count} messages; unii stays off for this session (fix or move the file by hand)`);
+        throw new Error(`view.json is ${why} in ${dir} while the log has ${count} messages; pygmy stays off for this session (fix or move the file by hand)`);
       }
       const view = new View(limits.viewHigh, limits.viewLow, saved?.view);
       const cvState = store.readJson<any>("compaction-view.json");
@@ -298,12 +298,12 @@ export class Session {
 
   private status(ctx: ExtensionContext, text?: string): void {
     try {
-      ctx.ui.setStatus("unii", text);
+      ctx.ui.setStatus("pygmy", text);
     } catch {}
   }
 
   private catchText(): string | undefined {
-    return this.catching ? `unii: fallback, newest messages that fit sent (catching up ${this.tree.nodes.size}/${totalNodes(this.tree.count)} nodes)` : undefined;
+    return this.catching ? `pygmy: fallback, newest messages that fit sent (catching up ${this.tree.nodes.size}/${totalNodes(this.tree.count)} nodes)` : undefined;
   }
 
   /** Unbuilt work big enough that the first turn would use pi's own context (counts for the user). */
@@ -364,7 +364,7 @@ export class Session {
       branch = this.ctx.sessionManager.getBranch() as any[];
     } catch {}
     const old = parseBoundary(this.marks[boundaryKey(id)]);
-    if (old && !branch.some((e) => e?.id === old.id)) return "the point where unii started is no longer on this session's branch";
+    if (old && !branch.some((e) => e?.id === old.id)) return "the point where pygmy started is no longer on this session's branch";
     const b = selectBoundary(branch, old);
     if (!b) return "the session has no usable last entry";
     if (!old) {
@@ -465,7 +465,7 @@ export class Session {
     this.tree.addMessage();
   }
 
-  /** Log one finished pi message as unii messages; each is queued for summary. */
+  /** Log one finished pi message as pygmy messages; each is queued for summary. */
   log(message: any): void {
     if (this.importing) return;
     this.logItems(message);
@@ -566,14 +566,14 @@ export class Session {
     return this.tree.pendingLeaves() + this.tree.pendingMerges();
   }
 
-  /** Status "unii: summarizing <pending>" once a second until the compactor is done or stuck. */
+  /** Status "pygmy: summarizing <pending>" once a second until the compactor is done or stuck. */
   private startDrain(): void {
     const tick = () => {
       const n = this.pending();
       if (n === 0 || (this.tree.busyCount() === 0 && this.tree.stuckBefore(this.tree.count))) {
         this.stopDrain();
         this.status(this.ctx, this.catchText());
-      } else this.status(this.ctx, `unii: summarizing ${n}`);
+      } else this.status(this.ctx, `pygmy: summarizing ${n}`);
     };
     this.drainTimer = setInterval(tick, 1000);
     this.drainTimer.unref?.();
@@ -696,8 +696,8 @@ export class Session {
         return budgetFallback();
       }
       if (p.kind === "wait") {
-        const poll = setInterval(() => this.status(ctx, `unii: summarizing ${this.tree.unbuiltBefore(p.s)}`), 500);
-        this.status(ctx, `unii: summarizing ${this.tree.unbuiltBefore(p.s)}`);
+        const poll = setInterval(() => this.status(ctx, `pygmy: summarizing ${this.tree.unbuiltBefore(p.s)}`), 500);
+        this.status(ctx, `pygmy: summarizing ${this.tree.unbuiltBefore(p.s)}`);
         try {
           await this.compactor.waitLeaves(p.s, WAIT_CAP_MS);
         } finally {
@@ -729,7 +729,7 @@ export class Session {
     }
   }
 
-  /** True while the current turn sends the unii view (false on a fallback turn or before the first turn). */
+  /** True while the current turn sends the pygmy view (false on a fallback turn or before the first turn). */
   usingView(): boolean {
     return this.turn !== undefined;
   }
@@ -783,7 +783,7 @@ export class Session {
       try {
         this.store.appendMetric({ at: new Date().toISOString(), cacheRead: 0, cacheWrite: 0, input: 0, viewChanged: false, tailStartChanged: false, budgetFallback: true });
       } catch {}
-      this.status(this.ctx, "unii: even the current message does not fit the window; pi's own context is sent unchanged");
+      this.status(this.ctx, "pygmy: even the current message does not fit the window; pi's own context is sent unchanged");
     }
     return undefined;
   }
@@ -813,7 +813,7 @@ export class Session {
       met = formatSummary(summarize(this.store.readMetrics()));
     } catch {}
     return [
-      `unii chat: ${this.key}`,
+      `pygmy chat: ${this.key}`,
       `mode: ${this.boundary ? `split (boundary ${new Date(this.boundary.ts).toISOString()}, entry ${this.boundary.id})` : "normal"}`,
       `messages: ${this.tree.count}  nodes built: ${this.tree.nodes.size}`,
       `pending leaves: ${this.tree.pendingLeaves()}  ready merges: ${this.tree.pendingMerges()}  running: ${this.tree.busyCount()}`,
@@ -841,7 +841,7 @@ export class Session {
       this.syncBash();
     } catch {}
     await this.compactor.waitLeaves(this.tree.count, SHUTDOWN_CAP_MS);
-    if (this.compactor.errors) console.error(`unii: ${this.compactor.errors} compaction errors, last: ${this.compactor.lastError}`);
+    if (this.compactor.errors) console.error(`pygmy: ${this.compactor.errors} compaction errors, last: ${this.compactor.lastError}`);
     this.stopDrain();
     this.compactor.stop();
     this.store.release();

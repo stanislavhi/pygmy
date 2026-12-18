@@ -1,4 +1,4 @@
-// Backlog guard (pure): may the unii view replace pi's context this turn?
+// Backlog guard (pure): may the pygmy view replace pi's context this turn?
 import { View } from "./view.ts";
 
 /** More unbuilt leaves than this before the tail: the wait for them is hopeless, so do not even try. */

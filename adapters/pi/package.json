@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "The pi extension of pygmy: pi-unii's commands, flags and tools on packages/core. In process, no daemon. Replaces the pi-unii folder.",
+  "description": "The pi extension of pygmy: flags, a /pygmy command and recall tools on packages/core. In process, no daemon.",
   "keywords": ["pi-package"],
   "pi": {
     "extensions": ["./src/index.ts"]

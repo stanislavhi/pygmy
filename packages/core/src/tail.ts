@@ -60,8 +60,8 @@ export function clipTail(id: number, text: string, max: number): string {
   return `${head}\n${marker(id, linesIn(middle), bytes(middle))}\n${tail}`;
 }
 
-// Clip passes: bulk machine output first, then Unii's own words, the user's last.
-const PASSES: string[][] = [["echo", "tool", "work"], ["unii", "note"], ["user"]];
+// Clip passes: bulk machine output first, then Pygmy's own words, the user's last.
+const PASSES: string[][] = [["echo", "tool", "work"], ["pygmy", "note"], ["user"]];
 
 /** Upper bound of the rendered size of message i in the tail after maximal clipping. */
 export function tailMinSize(id: number, kind: string, size: number): number {

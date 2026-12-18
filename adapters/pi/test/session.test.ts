@@ -6,7 +6,7 @@ import * as os from "node:os";
 import { join } from "node:path";
 import { Session, cancelThreshold, type Limits } from "../src/session.ts";
 
-const tmp = () => fs.mkdtempSync(join(os.tmpdir(), "unii-sess-"));
+const tmp = () => fs.mkdtempSync(join(os.tmpdir(), "pygmy-sess-"));
 const limits: Limits = { tailBytes: 3000, turnBytes: 100_000, viewHigh: 1500, viewLow: 800, model: "p/m", pinProvider: true, concurrency: 8 };
 const until = async (f: () => boolean, ms = 5000) => {
   for (const t0 = Date.now(); !f() && Date.now() - t0 < ms; ) await new Promise((r) => setTimeout(r, 5));
@@ -24,7 +24,7 @@ function rig(llmGate: Promise<void>) {
 const long = (i: number) => ({ role: "user", content: `m${i} ` + "x".repeat(700), timestamp: 1_000 + i });
 const idle = (s: Session) => s.tree.pendingLeaves() + s.tree.pendingMerges() === 0 && s.tree.busyCount() === 0;
 
-test("fallback turn: no view, no unii prompt context, threshold compaction NOT cancelled; switching back covers exactly", async () => {
+test("fallback turn: no view, no pygmy prompt context, threshold compaction NOT cancelled; switching back covers exactly", async () => {
   let open!: () => void;
   const { s, ctx, dir } = rig(new Promise<void>((r) => (open = r)));
   try {

@@ -9,7 +9,6 @@ import { alive, homeOf, probe, readDaemonFile, type DaemonInfo } from "./daemon.
 import { daemonSock, ucall } from "./ipc.ts";
 import { startProxy } from "./proxy.ts";
 import { SettingsError, fromEnv, fromFlags, type Overrides } from "./core.ts";
-import { refuseLegacyEnv } from "./legacy-env.ts";
 import { helloCheck } from "./protocol.ts";
 
 const USAGE = `usage:
@@ -160,7 +159,6 @@ const SIDE_UPSTREAM = (env: NodeJS.ProcessEnv) => ({ ...env, PYGMY_UPSTREAM_URL:
 
 /** `pygmy claude`: daemon and proxy verified, then claude with the proxy URL for this process only. Returns claude's exit code. */
 export async function runClaude(args: string[], env: NodeJS.ProcessEnv = process.env): Promise<number> {
-  refuseLegacyEnv(env);
   const { flags, rest } = splitClaudeArgs(args);
   const envO = fromEnv(env);
   args = rest;
@@ -182,7 +180,6 @@ export async function runClaude(args: string[], env: NodeJS.ProcessEnv = process
 }
 
 export async function run(argv: string[], env: NodeJS.ProcessEnv = process.env): Promise<string> {
-  refuseLegacyEnv(env);
   const { values, positionals } = parseArgs({ args: argv, allowPositionals: true, options: { repo: { type: "string" }, depth: { type: "string" }, page: { type: "string" }, port: { type: "string" }, proxy: { type: "boolean" } } });
   const [cmd, ...rest] = positionals;
   if (cmd === "ensure" && !values.proxy) return String(await ensure(env));

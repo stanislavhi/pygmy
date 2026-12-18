@@ -10,7 +10,7 @@ import { TRUNCATED, capLines, zoomTargets } from "../../../packages/core/src/zoo
 import { MAX_PINS, MAX_PIN_BYTES, addPin, cleanPins, pinLine, removePin, renderPinned } from "../../../packages/core/src/pins.ts";
 import { startMode, pickThinking, thinkingFor } from "../../../packages/core/src/policy.ts";
 import { callMetric, percentile, summarize } from "../../../packages/core/src/metrics.ts";
-import { UNII_PROMPT } from "../../../packages/core/src/prompt.ts";
+import { PI_PROMPT } from "../../../packages/core/src/prompt.ts";
 import { Tree } from "../../../packages/core/src/tree.ts";
 import { View } from "../../../packages/core/src/view.ts";
 import { viewLine, viewLineBytes } from "../../../packages/core/src/render.ts";
@@ -132,10 +132,10 @@ test("view lines: ids and date prefix are rendered and counted in bytes; one-mes
   for (let i = 0; i < 2; i++) tree.addMessage();
   tree.times = [day(3), day(8)];
   tree.markBuilt(0, 0, { text: "user: see PROJ-1", size: 16, ids: ["PROJ-1"] });
-  tree.markBuilt(0, 1, { text: "unii: ok", size: 8, ids: ["src/a.ts"] });
+  tree.markBuilt(0, 1, { text: "pygmy: ok", size: 9, ids: ["src/a.ts"] });
   tree.markBuilt(1, 0, { text: "merged é", size: Buffer.byteLength("merged é"), ids: ["PROJ-1", "src/a.ts"] });
   assert.equal(viewLine(tree, 0, 0), "0+1|user: see PROJ-1"); // id already in the text: not repeated
-  assert.equal(viewLine(tree, 0, 1), "1+1|unii: ok {src/a.ts}");
+  assert.equal(viewLine(tree, 0, 1), "1+1|pygmy: ok {src/a.ts}");
   assert.equal(viewLine(tree, 1, 0), "0+2|[Oct 3-8] merged é {PROJ-1, src/a.ts}");
   for (const [l, i] of [[0, 0], [0, 1], [1, 0]]) assert.equal(viewLineBytes(tree, l, i), Buffer.byteLength(viewLine(tree, l, i)) + 1);
   tree.times = [day(3), day(3)];
@@ -150,16 +150,16 @@ test("Tree.restore: nodes without ids (old chats) load with none", () => {
   assert.deepEqual(t.get(0, 1)!.ids, ["X-1"]);
 });
 
-test("UNII_PROMPT: documents depth, pins, dates, ids and priority; no dynamic content", () => {
+test("PI_PROMPT: documents depth, pins, dates, ids and priority; no dynamic content", () => {
   for (const s of ["zoom(id, n, depth=1)", "pin(id)", "<pinned>", "[Oct 3-8]", "decisions and rejections (with the reason)", "The view is the history of this chat", "mina/, its map is shown above the chat", "When they disagree, the newer one wins", "the decision from\n  the view (with its id).", "Lines in the view are summaries, not evidence"])
-    assert.ok(UNII_PROMPT.includes(s), s);
-  assert.ok(!UNII_PROMPT.includes("Never grep"));
+    assert.ok(PI_PROMPT.includes(s), s);
+  assert.ok(!PI_PROMPT.includes("Never grep"));
 });
 
-test("UNII_PROMPT: merges keep corrections; view facts about the world are re-read before acting", () => {
-  assert.ok(UNII_PROMPT.includes('"X, later Y"'), "merge correction rule");
-  assert.ok(UNII_PROMPT.includes("re-read it from the source"), "world-state rule");
-  assert.equal(UNII_PROMPT.split("Lines in the view are summaries").length, 2, "one merged rule, not two");
+test("PI_PROMPT: merges keep corrections; view facts about the world are re-read before acting", () => {
+  assert.ok(PI_PROMPT.includes('"X, later Y"'), "merge correction rule");
+  assert.ok(PI_PROMPT.includes("re-read it from the source"), "world-state rule");
+  assert.equal(PI_PROMPT.split("Lines in the view are summaries").length, 2, "one merged rule, not two");
 });
 
 const mkStore = (msgs: { kind: string; text: string }[]) => {
@@ -230,14 +230,14 @@ test("compactor idle gate: streaming runs one live leaf at a time, no merges; a 
 });
 
 test("session pins: persisted 0600, rendered after </chat> in the view message, caps refused, reload keeps them", async () => {
-  const dir = fs.mkdtempSync(join(os.tmpdir(), "unii-pin-"));
+  const dir = fs.mkdtempSync(join(os.tmpdir(), "pygmy-pin-"));
   const limits: Limits = { tailBytes: 3000, turnBytes: 100_000, viewHigh: 20_000, viewLow: 10_000, model: "p/m", pinProvider: true, concurrency: 2 };
   const ctx: any = { cwd: "/x", model: { provider: "p" }, sessionManager: { getSessionId: () => "sid", getBranch: () => [] }, ui: { setStatus() {} } };
   const mkLlm = () => async () => ({ role: "assistant", content: [{ type: "text", text: "sum" }], stopReason: "stop" }) as any;
   const s = Session.open(ctx, "k", dir, limits, mkLlm as any) as Session;
   try {
     for (let i = 0; i < 6; i++) s.log({ role: i % 2 ? "assistant" : "user", content: i % 2 ? [{ type: "text", text: `reply ${i} PROJ-${i}` }] : `hello ${i}`, timestamp: 1_000 + i });
-    assert.equal(s.lastUniiMessage(), 5);
+    assert.equal(s.lastAgentMessage(), 5);
     assert.match(s.pin(1), /pinned message 1/);
     assert.match(s.pin(1), /already/);
     assert.match(s.pin(99), /does not exist/);
@@ -246,7 +246,7 @@ test("session pins: persisted 0600, rendered after </chat> in the view message, 
     const content = (s.context([{ role: "user", content: "hi", timestamp: 9 }])![0] as any).content;
     assert.ok(content[0].text.startsWith("<chat>"), "the view still starts with <chat>");
     const at = content.findIndex((b: any) => b.text.startsWith("<pinned>"));
-    assert.equal(content[at].text, "<pinned>\n1 unii: reply 1 PROJ-1\n</pinned>\n");
+    assert.equal(content[at].text, "<pinned>\n1 pygmy: reply 1 PROJ-1\n</pinned>\n");
     assert.ok(content[at - 1].text.includes("</chat>"), "pinned follows </chat>");
     assert.ok(content[at + 1].text.startsWith("<recent>"));
     assert.equal(s.viewHead(), content[0].text);
@@ -267,7 +267,7 @@ test("session pins: persisted 0600, rendered after </chat> in the view message, 
 });
 
 test("store metrics: appended, read back, rotated at 1 MB, mode 0600", () => {
-  const dir = fs.mkdtempSync(join(os.tmpdir(), "unii-met-"));
+  const dir = fs.mkdtempSync(join(os.tmpdir(), "pygmy-met-"));
   try {
     const st = new Store(dir);
     st.acquire();
@@ -419,8 +419,8 @@ test("budget shrink: a tail too big for a 100k window jumps to a smaller tail an
     assert.equal(await s.beginTurn(ctx), false, "even the minimum tail does not fit");
     assert.equal((s as any).catching, false, "not catching up");
     assert.equal(s.isUrgent(), false, "not urgent");
-    assert.deepEqual(status.filter(Boolean), ["unii: fallback, newest messages that fit sent (view, tail and turn too large for the window)"]);
-    assert.match(s.describe(), /unii: fallback, newest messages that fit sent/);
+    assert.deepEqual(status.filter(Boolean), ["pygmy: fallback, newest messages that fit sent (view, tail and turn too large for the window)"]);
+    assert.match(s.describe(), /pygmy: fallback, newest messages that fit sent/);
   } finally {
     await s.close();
     fs.rmSync(dir, { recursive: true, force: true });
@@ -625,7 +625,7 @@ test("session: a long streaming turn leaves the next turn with the live window b
 });
 
 function sessionRig(gate: Promise<void> = Promise.resolve(), over: Partial<Limits> = {}) {
-  const dir = fs.mkdtempSync(join(os.tmpdir(), "unii-rig-"));
+  const dir = fs.mkdtempSync(join(os.tmpdir(), "pygmy-rig-"));
   const limits: Limits = { tailBytes: 3000, turnBytes: 100_000, viewHigh: 20_000, viewLow: 10_000, model: "p/m", pinProvider: true, concurrency: 4, ...over };
   const ctx: any = { cwd: "/x", model: { provider: "p" }, sessionManager: { getSessionId: () => "sid", getBranch: () => [] }, ui: { setStatus() {} } };
   const mkLlm = () => async () => (await gate, { role: "assistant", content: [{ type: "text", text: "sum" }], stopReason: "stop" }) as any;
@@ -633,16 +633,16 @@ function sessionRig(gate: Promise<void> = Promise.resolve(), over: Partial<Limit
   return { s: reopen(), ctx, dir, reopen };
 }
 
-test("fitTail clips by kind: echo/tool/work, then unii, user last; oldest first within a pass", () => {
+test("fitTail clips by kind: echo/tool/work, then pygmy, user last; oldest first within a pass", () => {
   const big = (id: number, kind: string) => ({ id, kind, text: `${kind}${id} ` + "w ".repeat(3000) });
-  const items = [big(0, "user"), big(1, "echo"), big(2, "unii"), big(3, "tool"), big(4, "work"), big(5, "echo")];
+  const items = [big(0, "user"), big(1, "echo"), big(2, "pygmy"), big(3, "tool"), big(4, "work"), big(5, "echo")];
   const clipped = (out: ReturnType<typeof fitTail>) => out.filter((x, k) => x.text !== items[k].text).map((x) => x.id);
   const total = items.reduce((n, x) => n + Buffer.byteLength(x.text), 0);
   const per = (n: number) => fitTail(items, total - n * 3500 + TAIL_WRAP);
   assert.deepEqual(clipped(per(1)), [1]);
   assert.deepEqual(clipped(per(2)), [1, 3]);
   assert.deepEqual(clipped(per(4)), [1, 3, 4, 5]);
-  assert.deepEqual(clipped(per(5)), [1, 2, 3, 4, 5], "unii only when the machine kinds are not enough");
+  assert.deepEqual(clipped(per(5)), [1, 2, 3, 4, 5], "pygmy only when the machine kinds are not enough");
   assert.ok(clipped(per(6)).includes(0), "user last");
   assert.ok(!clipped(per(5)).includes(0));
 });
@@ -662,7 +662,7 @@ test("clipTail: marker format, bound, line-boundary cuts, UTF-8 safety; tailMinS
   // no line break near the cut: a byte cut that never splits a character
   const e = clipTail(9, "é".repeat(5000), TAIL_CLIP);
   assert.ok(!e.includes("\uFFFD") && Buffer.byteLength(e) <= TAIL_CLIP + 90);
-  for (const [kind, size, id] of [["echo", 120_000, 123_456_789_012_345], ["user", 2001, 0], ["user", 2050, 3], ["unii", 30_000, 5]] as const) {
+  for (const [kind, size, id] of [["echo", 120_000, 123_456_789_012_345], ["user", 2001, 0], ["user", 2050, 3], ["pygmy", 30_000, 5]] as const) {
     const text = ("l\n" + "é").repeat(size / 3);
     const [it] = fitTail([{ id, kind, text }], 1000);
     assert.ok(Buffer.byteLength(`${id} ${kind}: ${it.text}\n`) <= tailMinSize(id, kind, Buffer.byteLength(text)), `${kind} ${size}`);
@@ -1036,7 +1036,7 @@ test("renderDocsMap: absent, present, defused, clipped with a marker naming the 
 });
 
 test("DocsMapCache: none without mina/, follows a symlinked mina/, same string until mtime or size changes", () => {
-  const dir = fs.mkdtempSync(join(os.tmpdir(), "unii-docs-"));
+  const dir = fs.mkdtempSync(join(os.tmpdir(), "pygmy-docs-"));
   try {
     const c = new DocsMapCache();
     assert.equal(c.read(dir), "");
@@ -1056,7 +1056,7 @@ test("DocsMapCache: none without mina/, follows a symlinked mina/, same string u
 });
 
 test("session with a docs map: block before <chat>, counted in the budget, byte-identical next turn, marks <= 4, status line", async () => {
-  const proj = fs.mkdtempSync(join(os.tmpdir(), "unii-proj-"));
+  const proj = fs.mkdtempSync(join(os.tmpdir(), "pygmy-proj-"));
   fs.mkdirSync(join(proj, "mina"));
   fs.writeFileSync(join(proj, "mina", "mina-map.md"), "# Map\n- tables.md\n");
   const { s, ctx, dir } = sessionRig(Promise.resolve(), { turnBytes: 0, tailBytes: 3000, tailStep: 6000, viewHigh: 100_000, viewLow: 50_000 });

@@ -82,10 +82,3 @@ export const settled = (h: { tree: { pendingLeaves(): number; pendingMerges(): n
 
 export const ctxReq = (over: Record<string, unknown> = {}) => ({ agent: "cc", window: 1_000_000, maxOutput: 8000, fixedBytes: 20_000, turnBytes: 0, ...over });
 
-/** pi-unii's history-search command as a `historySearch` template, read from its prompt ("use `<cmd>` via bash."). */
-export async function piUniiSearch(pi: string): Promise<string> {
-  const pp = await import(join(pi, "core", "prompt.ts"));
-  const m = /use `([^`]+)` via bash\./.exec(pp.UNII_PROMPT);
-  if (!m) throw new Error("pi-unii's prompt has no history-search line");
-  return m[1].replace("<phrase>", "{q}");
-}
