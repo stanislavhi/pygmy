@@ -11,7 +11,6 @@ import { fileURLToPath } from "node:url";
 import { brotliDecompressSync, createBrotliDecompress, createGunzip, createInflate, gunzipSync, inflateSync } from "node:zlib";
 import { buildFallback, buildRewrite, chainSeed, firstUserText, turnId, type Placement, gateOf, headOf, prelude, repoFromSystem, sessionOf, systemTexts, toItems, turnStart, ZOOM_NOTE, type CtxOk } from "./anthropic.ts";
 import { turnBudget } from "./core.ts";
-import { refuseLegacyEnv } from "./legacy-env.ts";
 import { helloCheck } from "./protocol.ts";
 import { homeOf, readDaemonFile } from "./daemon.ts";
 import { IpcError, daemonSock, ucall } from "./ipc.ts";
@@ -199,7 +198,6 @@ class DaemonError extends Error {
 
 export async function startProxy(opts: ProxyOptions = {}): Promise<Proxy> {
   const env = opts.env ?? process.env;
-  refuseLegacyEnv(env);
   const home = opts.home ?? homeOf(env);
   const wantPort = opts.port ?? (env.PYGMY_PROXY_PORT !== undefined && env.PYGMY_PROXY_PORT !== "" ? Number(env.PYGMY_PROXY_PORT) : DEFAULT_PROXY_PORT);
   if (!Number.isInteger(wantPort) || wantPort < 0 || wantPort > 65535) throw new Error(`PYGMY_PROXY_PORT is not a valid port: ${env.PYGMY_PROXY_PORT}`);

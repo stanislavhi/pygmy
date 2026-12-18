@@ -85,37 +85,37 @@ test("planTurn: a frozen tail is kept while it fits, and appended messages get a
 test("planTurn: the label of a kind shows in the tail and counts in the sizes; the stored kind is only read", () => {
   const big = (i: number) => (i === 1 ? "y".repeat(40 * KB) : `short ${i}`);
   const mk = (label?: (k: string) => string) => {
-    const a = rig(4, 10, { tailBytes: 8 * KB, readMessage: (i) => ({ kind: i % 2 ? "unii" : "user", text: big(i) }), kinds: [0, 1, 2, 3].map((i) => (i % 2 ? "unii" : "user")), sizes: [0, 1, 2, 3].map((i) => big(i).length), ...(label && { label }) });
+    const a = rig(4, 10, { tailBytes: 8 * KB, readMessage: (i) => ({ kind: i % 2 ? "pygmy" : "user", text: big(i) }), kinds: [0, 1, 2, 3].map((i) => (i % 2 ? "pygmy" : "user")), sizes: [0, 1, 2, 3].map((i) => big(i).length), ...(label && { label }) });
     const p = planTurn(a);
     assert.equal(p.kind, "ok");
     return p.kind === "ok" ? p : (undefined as never);
   };
   const plain = mk();
-  const named = mk((k) => (k === "unii" ? "pygmy" : k));
+  const named = mk((k) => (k === "pygmy" ? "tamarin" : k));
   const text = named.blocks.join("");
-  assert.match(text, /\n1 pygmy: /);
-  assert.ok(!/unii/.test(text));
-  assert.match(plain.blocks.join(""), /\n1 unii: /);
+  assert.match(text, /\n1 tamarin: /);
+  assert.ok(!/pygmy/.test(text));
+  assert.match(plain.blocks.join(""), /\n1 pygmy: /);
   const [id, bytes] = named.tailState.clips.find((c) => c[0] === 1)!;
-  const line = /(?:^|\n)(1 pygmy: [\s\S]*?\n)(?=2 user: )/.exec(text)![1];
+  const line = /(?:^|\n)(1 tamarin: [\s\S]*?\n)(?=2 user: )/.exec(text)![1];
   assert.equal(id, 1);
   assert.equal(bytes, Buffer.byteLength(line, "utf8"), "the recorded clip size is the rendered line, label included");
-  assert.equal(named.tailState.clips[0][1], plain.tailState.clips[0][1] + 1);
+  assert.equal(named.tailState.clips[0][1], plain.tailState.clips[0][1] + 2);
 });
 
 test("planTurn: whether a frozen tail still fits is measured with the label of each kind, not the stored kind", () => {
   const n = 4;
-  const kinds = Array.from({ length: n }, () => "unii");
+  const kinds = Array.from({ length: n }, () => "pygmy");
   const text = (i: number) => `m${i} ${"x".repeat(100)}`;
   const sizes = kinds.map((_, i) => text(i).length);
   const long = "L".repeat(40);
-  const raw = frozenTailBytes({ s: 0, clips: [], bounds: [0], end: n }, n, () => "unii", (i) => sizes[i]);
+  const raw = frozenTailBytes({ s: 0, clips: [], bounds: [0], end: n }, n, () => "pygmy", (i) => sizes[i]);
   const st = { s: 0, clips: [], bounds: [0], end: n };
-  const mk = (label?: (k: string) => string) => planTurn(rig(n, 100, { tailBytes: raw + 10, tailStep: 20, tailState: st, kinds, sizes, readMessage: (i) => ({ kind: "unii", text: text(i) }), ...(label && { label }) }));
+  const mk = (label?: (k: string) => string) => planTurn(rig(n, 100, { tailBytes: raw + 10, tailStep: 20, tailState: st, kinds, sizes, readMessage: (i) => ({ kind: "pygmy", text: text(i) }), ...(label && { label }) }));
   const same = mk();
   assert.equal(same.kind, "ok");
   assert.equal(same.kind === "ok" && same.tailState, st, "by the stored kind the frozen tail fits and is kept");
-  const named = mk((k) => (k === "unii" ? long : k));
+  const named = mk((k) => (k === "pygmy" ? long : k));
   assert.equal(named.kind, "ok");
   assert.notEqual(named.kind === "ok" && named.tailState, st, "by the label it no longer fits: the tail jumps");
 });

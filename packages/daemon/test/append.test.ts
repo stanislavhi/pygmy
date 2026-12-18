@@ -77,7 +77,7 @@ test("one repo from two agents is one chat and each message keeps its agent", as
   assert.ok(fs.readdirSync(join(h.dir, "main")).length >= 1);
 });
 
-test("a subdirectory of a git repo maps to the repo's chat, like pi-unii's repoKey", async () => {
+test("a subdirectory of a git repo maps to the repo's chat, like repoKey", async () => {
   const r = await boot();
   const root = mkdir("pygmy-git-");
   execFileSync("git", ["init", "-q"], { cwd: root });

@@ -56,7 +56,7 @@ export function toLogItems(message: any): LogItem[] {
   if (message?.role === "user") add("user", textOf(message.content));
   else if (message?.role === "assistant") {
     for (const b of message.content ?? []) {
-      if (b.type === "text") add("unii", b.text);
+      if (b.type === "text") add("pygmy", b.text);
       else if (b.type === "toolCall") add("tool", `${b.name} ${JSON.stringify(b.arguments ?? {})}`);
     }
   } else if (message?.role === "toolResult") {

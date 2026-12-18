@@ -150,7 +150,7 @@ test("usageSink collects the assistant content of a stream: text and tool_use, n
 
 import { chainSeed } from "../src/anthropic.ts";
 
-test("N1: an answer that streamed as 'héllo' and is resent as 'héllo\\n' (or with other whitespace) is one unii item", () => {
+test("N1: an answer that streamed as 'héllo' and is resent as 'héllo\\n' (or with other whitespace) is one pygmy item", () => {
   const k = (a: string) => toItems([user("q"), asst(a), user("next")], chainSeed([user("q"), asst(a)])).map((i) => i.key);
   assert.deepEqual(k("héllo"), k("héllo\n"));
   assert.deepEqual(k("héllo  there\n\n"), k("héllo there"));
@@ -226,7 +226,7 @@ test("C-1: the same first message answered differently in text is stored for bot
   assert.equal(t.filter((x) => x === "run the tests").length, 2, "the second session's first message is its own item, not the first session's");
 });
 
-test("C-1 documented limit: two sessions with the same first text and the same text-only first answer are one conversation to unii", async () => {
+test("C-1 documented limit: two sessions with the same first text and the same text-only first answer are one conversation to pygmy", async () => {
   const t = await sessionTexts([
     { id: "aaaaaaaa-0000-0000-0000-00000000000a", msgs: [user("run the tests"), asst("ok"), user("next A")] },
     { id: "cccccccc-0000-0000-0000-00000000000c", msgs: [user("run the tests"), asst("ok"), user("next C")] },

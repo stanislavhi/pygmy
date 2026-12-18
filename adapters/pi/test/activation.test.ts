@@ -14,11 +14,11 @@ test("depth 0, empty or junk: not a subagent", () => {
   for (const depth of ["0", "", " ", "abc"]) assert.equal(d({ depth }).on, true, depth);
 });
 test("non-interactive: off, silent", () => assert.deepEqual(d({ interactive: false }), { on: false, reason: "non-interactive" }));
-test("PI_UNII_AUTO=0: off, silent; other values stay on", () => {
+test("PYGMY_PI_AUTO=0: off, silent; other values stay on", () => {
   assert.deepEqual(d({ auto: "0" }), { on: false, reason: "env-off" });
   for (const auto of ["1", "", "off"]) assert.equal(d({ auto }).on, true, auto);
 });
-const SPLIT = "unii: on (forward only; earlier history of this session kept as pi has it)";
+const SPLIT = "pygmy: on (forward only; earlier history of this session kept as pi has it)";
 test("unlogged history: on in split mode with notice", () => {
   assert.deepEqual(d({ unloggedHistory: true }), { on: true, reason: "ok", mode: "split", notice: SPLIT });
 });
@@ -27,7 +27,7 @@ test("existing boundary keeps split mode even when all history is logged", () =>
 });
 test("live lock of another pid: off with notice", () => {
   const r = d({ lockPid: 4242 });
-  assert.deepEqual(r, { on: false, reason: "locked", notice: "unii: off (chat in use by pid 4242)" });
+  assert.deepEqual(r, { on: false, reason: "locked", notice: "pygmy: off (chat in use by pid 4242)" });
 });
 test("precedence: guards beat split; lock beats split", () => {
   assert.equal(d({ depth: "1", unloggedHistory: true, lockPid: 1 }).reason, "subagent");

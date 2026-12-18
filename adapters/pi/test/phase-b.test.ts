@@ -22,7 +22,7 @@ function rig(over: Partial<Limits> = {}, gate: Promise<void> = Promise.resolve()
 }
 const done = async (s: Session, dir: string) => (await s.close(), fs.rmSync(dir, { recursive: true, force: true }));
 
-test("planTurn wait: the turn waits for the unbuilt leaves, shows 'unii: summarizing N', plans again on what was built, then clears the status", async () => {
+test("planTurn wait: the turn waits for the unbuilt leaves, shows 'pygmy: summarizing N', plans again on what was built, then clears the status", async () => {
   let open!: () => void;
   const { s, dir, ctx, status } = rig({}, new Promise<void>((r) => (open = r)));
   try {
@@ -31,8 +31,8 @@ test("planTurn wait: the turn waits for the unbuilt leaves, shows 'unii: summari
     assert.ok(unbuilt > 0, "leaves before the tail wait for the gated model");
     let settled = false;
     const turn = s.beginTurn(ctx).then((r) => ((settled = true), r));
-    await until(() => status.some((t) => t?.startsWith("unii: summarizing")));
-    assert.match(status.filter(Boolean)[0]!, /^unii: summarizing \d+$/);
+    await until(() => status.some((t) => t?.startsWith("pygmy: summarizing")));
+    assert.match(status.filter(Boolean)[0]!, /^pygmy: summarizing \d+$/);
     assert.equal(settled, false, "the turn is held while the leaves are built");
     assert.equal(s.usingView(), false, "nothing is committed before the plan is final");
     open();
@@ -54,7 +54,7 @@ test("planTurn wait: when waiting cannot help (the view stays over high even wit
   try {
     for (let i = 0; i < 40; i++) s.log(long(i));
     assert.equal(await s.beginTurn(ctx), false);
-    assert.equal(status.some((t) => t?.startsWith("unii: summarizing")), false, "no wait that cannot succeed");
+    assert.equal(status.some((t) => t?.startsWith("pygmy: summarizing")), false, "no wait that cannot succeed");
     assert.match(String((s as any).refused), /^0:/, "the refusal key is kept");
     const t0 = Date.now();
     assert.equal(await s.beginTurn(ctx), false);
@@ -71,7 +71,7 @@ test("budget fallback: a metric line with budgetFallback:true per turn, the TOO_
     ctx.getSystemPrompt = () => "";
     for (let i = 0; i < 20; i++) s.log(long(i));
     await until(() => idle(s));
-    const TOO = "unii: fallback, newest messages that fit sent (view, tail and turn too large for the window)";
+    const TOO = "pygmy: fallback, newest messages that fit sent (view, tail and turn too large for the window)";
     assert.equal(await s.beginTurn(ctx), false);
     assert.equal(await s.beginTurn(ctx), false);
     const lines = fs.readFileSync(join(dir, "metrics.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l)).filter((l) => "budgetFallback" in l); // the compactor writes its own call metrics to the same file
@@ -162,7 +162,7 @@ test("the summarizer request: a provider switch pauses it without calling the re
   const llm = makeLlm(env.ctx, "anthropic/claude-haiku-5-5", true);
   await assert.rejects(llm("S", [viewMsg(1) as any]), (e: any) => e instanceof PauseError && e.cls === "provider_mismatch");
   assert.equal(env.sent.length, 0, "nothing was sent to the other provider");
-  await makeLlm(env.ctx, "anthropic/claude-haiku-5-5", false)("S", [viewMsg(1) as any]); // an explicit --unii-model is not paused
+  await makeLlm(env.ctx, "anthropic/claude-haiku-5-5", false)("S", [viewMsg(1) as any]); // an explicit --pygmy-model is not paused
   assert.equal(env.sent.length, 1);
   const bad = fakeEnv({ cwd: "/x" });
   (bad.ctx.modelRegistry as any).streamSimple = () => ({ result: async () => ({ stopReason: "error", errorMessage: "boom", content: [] }) });
@@ -173,19 +173,19 @@ test("the summarizer request: a provider switch pauses it without calling the re
 
 test("the history-search line comes only from PYGMY_HISTORY_SEARCH: a valid template adds it, empty or invalid leaves it out", async () => {
   const { promptOf } = await import("../src/session.ts");
-  const { UNII_PROMPT, promptFor, PI_UNII_SETTINGS } = await import("../../../packages/core/src/prompt.ts");
-  assert.equal(promptOf({}), UNII_PROMPT);
-  assert.ok(!UNII_PROMPT.includes("via bash"));
-  assert.equal(promptOf({ PYGMY_HISTORY_SEARCH: 'notes search "{q}" --json' }), promptFor({ ...PI_UNII_SETTINGS, historySearch: 'notes search "{q}" --json' }));
+  const { PI_PROMPT, promptFor, PI_SETTINGS } = await import("../../../packages/core/src/prompt.ts");
+  assert.equal(promptOf({}), PI_PROMPT);
+  assert.ok(!PI_PROMPT.includes("via bash"));
+  assert.equal(promptOf({ PYGMY_HISTORY_SEARCH: 'notes search "{q}" --json' }), promptFor({ ...PI_SETTINGS, historySearch: 'notes search "{q}" --json' }));
   assert.match(promptOf({ PYGMY_HISTORY_SEARCH: 'notes search "{q}" --json' }), /use `notes search "<phrase>" --json` via bash/);
-  for (const bad of ["no placeholder", "a `{q}`", "a {q}\nb"]) assert.equal(promptOf({ PYGMY_HISTORY_SEARCH: bad }), UNII_PROMPT, bad);
+  for (const bad of ["no placeholder", "a `{q}`", "a {q}\nb"]) assert.equal(promptOf({ PYGMY_HISTORY_SEARCH: bad }), PI_PROMPT, bad);
 });
 
-test("a session on the adapter sends pi-unii's prompt (agent Unii, docs sentence) to the summarizer and counts it in the system bytes", async () => {
+test("a session on the adapter sends the pi prompt (agent Pygmy, docs sentence) to the summarizer and counts it in the system bytes", async () => {
   const { PROMPT } = await import("../src/session.ts");
-  const { UNII_PROMPT } = await import("../../../packages/core/src/prompt.ts");
-  assert.equal(PROMPT, UNII_PROMPT);
-  assert.match(PROMPT, /^You are Unii, /);
+  const { PI_PROMPT } = await import("../../../packages/core/src/prompt.ts");
+  assert.equal(PROMPT, PI_PROMPT);
+  assert.match(PROMPT, /^You are Pygmy, /);
   const seen: string[] = [];
   const dir = tmpdir("pygmy-chat-");
   const env = fakeEnv({ cwd: "/x" });

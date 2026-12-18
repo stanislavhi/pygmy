@@ -6,7 +6,6 @@ import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MAX_CHARS, SETTING_KEYS, SettingsError, checkOverrides, fromEnv, readConfig, repoKey, resolveSettings, slugOf, type Overrides, type Settings } from "./core.ts";
-import { refuseLegacyEnv } from "./legacy-env.ts";
 import { ChatHandle, DEFAULT_LIMITS, KINDS, UserError, limitsOf, type ContextReq, type Limits, type LogItem } from "./chat.ts";
 import { settingsText } from "./settings-text.ts";
 import { PROTOCOL } from "./protocol.ts";
@@ -212,7 +211,6 @@ function sweep(home: string): void {
 
 export async function startDaemon(opts: DaemonOptions = {}): Promise<Daemon> {
   const env = opts.env ?? process.env;
-  refuseLegacyEnv(env);
   const envOverrides = fromEnv(env); // a bad value stops the start
   const home = opts.home ?? homeOf(env);
   fs.mkdirSync(home, { recursive: true, mode: 0o700 });

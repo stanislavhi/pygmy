@@ -13,11 +13,11 @@ export { zoom };
 const text = (t: string, details?: Record<string, number | string>) => ({ content: [{ type: "text" as const, text: t }], details });
 
 /** Where the chats live, resolved when used so a test can move HOME. */
-const uniiRoot = (): string => join(homedir(), ".pi", "agent", "unii");
+const chatsRoot = (): string => join(homedir(), ".pi", "agent", "pygmy");
 const CHAT_HINT = "Ids belong to the named chat: pass the same chat in every follow-up call into it.";
 const chatParam = Type.Optional(Type.String({ description: "Another repo's chat: its slug from `chats`, its name without the 12 hex, or the repo's absolute path. Omit for this chat." }));
 
-export function registerTools(pi: ExtensionAPI, get: () => Session | undefined, reader: ChatReader = new ChatReader(uniiRoot())): void {
+export function registerTools(pi: ExtensionAPI, get: () => Session | undefined, reader: ChatReader = new ChatReader(chatsRoot())): void {
   pi.registerTool({
     name: "zoom",
     label: "zoom",
@@ -48,7 +48,7 @@ export function registerTools(pi: ExtensionAPI, get: () => Session | undefined, 
   pi.registerTool({
     name: "chats",
     label: "chats",
-    description: "List the unii chats of all repos (read-only): slug, message count, first and last date, a live owner pid, and which one is this chat. Pass a slug as chat to zoom or date to read another repo's chat.",
+    description: "List the pygmy chats of all repos (read-only): slug, message count, first and last date, a live owner pid, and which one is this chat. Pass a slug as chat to zoom or date to read another repo's chat.",
     parameters: Type.Object({}),
     async execute() {
       const s = get();

@@ -117,7 +117,7 @@ export function fakePi(over: Record<string, unknown> = {}) {
     for (const h of handlers.get(name) ?? []) out = (await h(ev, ctx)) ?? out;
     return out;
   };
-  const command = (args: string, ctx: any) => commands.get("unii").handler(args, ctx);
+  const command = (args: string, ctx: any) => commands.get("pygmy").handler(args, ctx);
   return { pi, flags, handlers, tools, commands, emit, command, set: (k: string, v: unknown) => given.set(k, v) };
 }
 

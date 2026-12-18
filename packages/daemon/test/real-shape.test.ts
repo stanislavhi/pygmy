@@ -13,7 +13,7 @@ const SIDE = () => structuredClone(recorded()[1].body); // auto-mode classifier
 const FIRST = () => structuredClone(recorded()[0].body); // main loop, first call
 const H1 = { type: "ephemeral", ttl: "1h" };
 const ctxOk = () => {
-  const blocks = ["<docs-map>m</docs-map>", "<chat>\n0+1|a\n", "1+1|b\n</chat>", "<recent>\n0 user: q\n", "1 unii: a\n", "</recent>\nnow: x"];
+  const blocks = ["<docs-map>m</docs-map>", "<chat>\n0+1|a\n", "1+1|b\n</chat>", "<recent>\n0 user: q\n", "1 pygmy: a\n", "</recent>\nnow: x"];
   return { blocks, viewClose: 2, tailAt: 4 };
 };
 const turn2 = (extra: any[] = []) => {
@@ -56,8 +56,8 @@ test("gate: a request that looks like a subagent, or has no Agent tool, is skipp
 test("repo: the working directory line of 2.1.329 is in a role:system message, not in system[]", () => {
   const b = REQ();
   assert.equal(repoFromSystem(b.system), undefined, "system[] alone has no line in this version");
-  assert.match(systemTexts(b).join("\n"), /Primary working directory: \/private\/tmp\/unii-repo\.fwLF/);
-  assert.equal(repoFromSystem(systemTexts(b)), "/private/tmp/unii-repo.fwLF");
+  assert.match(systemTexts(b).join("\n"), /Primary working directory: \/private\/tmp\/pygmy-repo\.fwLF/);
+  assert.equal(repoFromSystem(systemTexts(b)), "/private/tmp/pygmy-repo.fwLF");
   assert.equal(repoFromSystem(systemTexts(SIDE())), undefined);
 });
 
@@ -519,7 +519,7 @@ test("gate (pure): the line in a role:system message, in system[], or in a <syst
   inBlocks.system.push({ type: "text", text: line });
   for (const [name, b] of Object.entries({ systemMessage: inSystem, systemBlocks: inBlocks, userReminder: RETRY() })) {
     assert.equal(gateOf(b), undefined, name);
-    assert.equal(repoFromSystem(systemTexts(b)), "/private/tmp/unii-repo.fwLF", name);
+    assert.equal(repoFromSystem(systemTexts(b)), "/private/tmp/pygmy-repo.fwLF", name);
   }
   assert.equal(b4(RETRY()).messages.some((m: any) => m.role === "system"), false);
   const plain = RETRY();

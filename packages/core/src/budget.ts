@@ -34,7 +34,7 @@ export const clampBpt = (x: number): number => Math.min(BPT_MAX, Math.max(BPT_MI
 export function turnBudget(a: BudgetIn): Budget {
   const bytesPerToken = clampBpt(a.bytesPerToken ?? BYTES_PER_TOKEN);
   const out = outputReserve(a.maxTokens);
-  // Pi compacts when the last request is over window - reserveTokens, and unii cancels that on view turns: stay under it. The margin is 2% of the window (at least 2k tokens):
+  // Pi compacts when the last request is over window - reserveTokens, and pygmy cancels that on view turns: stay under it. The margin is 2% of the window (at least 2k tokens):
   // the estimate is only exact for the bytes the anchor measured, and the rest (new text, tool results) can tokenize a few percent denser than the ratio says.
   const known0 = typeof a.window === "number" && Number.isFinite(a.window);
   const margin = a.piReserve !== undefined && known0 ? Math.max(2000, Math.ceil(a.window! * 0.02)) : 0;
@@ -55,7 +55,7 @@ export interface Anchor {
   bytes: number;
 }
 export interface AnchorRec extends Anchor {
-  mode: "view" | "fallback"; // what the call sent: the unii view, or pi's own (bounded) messages
+  mode: "view" | "fallback"; // what the call sent: the pygmy view, or pi's own (bounded) messages
   model?: string;
   turnId: number;
   s: number; // tail start
@@ -92,7 +92,7 @@ export function calibrate(sentBytes: number, inputTokens: number): number {
   return Number.isNaN(r) ? BYTES_PER_TOKEN : Math.min(BYTES_PER_TOKEN, clampBpt(r));
 }
 
-/** --unii-tail-step-kb in bytes: "0" turns the stepped tail off; empty, invalid or negative gives the default 64 KB. */
+/** --pygmy-tail-step-kb in bytes: "0" turns the stepped tail off; empty, invalid or negative gives the default 64 KB. */
 export function tailStepBytes(v: unknown): number {
   const t = String(v ?? "").trim();
   const n = Number(t);

@@ -6,7 +6,7 @@ import { lineText, renderBlocks, viewLine, viewLineBytes } from "../render.ts";
 import { extractIds, unionIds } from "../ids.ts";
 import { callMetric } from "../metrics.ts";
 import { STREAMING_CONCURRENCY, startMode } from "../policy.ts";
-import { LIMIT, UNII_PROMPT, leafTask, mergeTask, tooLong } from "../prompt.ts";
+import { LIMIT, PI_PROMPT, leafTask, mergeTask, tooLong } from "../prompt.ts";
 import { AUTO_CLIPPED, autoClip, autoClipMerge, headBytes, leafText } from "../nodes.ts";
 import { type ErrInfo, PauseError, RATE_LIMIT_BUDGET_MS, backoffMs, describeError, isQuota, isRateLimit } from "../retry.ts";
 import type { Store } from "./store.ts";
@@ -71,7 +71,7 @@ export class Compactor {
 
   constructor(a: { tree: Tree; store: Store; cv: View; llm: Llm; saveCv: () => void; onChange: () => void; concurrency?: number; sleep?: (ms: number, signal: AbortSignal) => Promise<void>; rnd?: () => number; now?: () => number; ready?: () => PauseError["cls"] | undefined; urgent?: () => boolean; prompt?: () => string; label?: (kind: string) => string }) {
     this.concurrency = Math.max(1, a.concurrency ?? MAX_CONCURRENT);
-    this.prompt = a.prompt ?? (() => UNII_PROMPT);
+    this.prompt = a.prompt ?? (() => PI_PROMPT);
     this.label = a.label ?? ((k) => k);
     this.sleep = a.sleep ?? sleepAbortable;
     this.rnd = a.rnd ?? Math.random;

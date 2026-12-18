@@ -1,4 +1,4 @@
-// Read-only reader of any chat under a root (pi-unii: ~/.pi/agent/unii). Unlike Store it never writes, truncates,
+// Read-only reader of any chat under a root (pi adapter: ~/.pi/agent/pygmy). Unlike Store it never writes, truncates,
 // chmods, locks or creates anything: on a chat another process owns, a torn last line is an append in progress.
 import * as fs from "node:fs";
 import { join } from "node:path";
@@ -88,7 +88,7 @@ export class ChatReader {
     }
   }
 
-  /** The owner is rebuilding this chat (`/unii import-all --reset`): what it holds is partial. */
+  /** The owner is rebuilding this chat (`/pygmy import-all --reset`): what it holds is partial. */
   importing(slug: string): boolean {
     return fs.existsSync(join(this.root, slug, IMPORT_MARKER));
   }

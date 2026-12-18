@@ -9,7 +9,7 @@ import type { Msg } from "../../../packages/core/src/io/store.ts";
 import type { Session } from "./session.ts";
 
 const PAGE_CHARS = 20000;
-export const INACTIVE = "unii inactive: this process does not hold the chat lock (another process owns it, or unii is off); zoom and date are unavailable.";
+export const INACTIVE = "pygmy inactive: this process does not hold the chat lock (another process owns it, or pygmy is off); zoom and date are unavailable.";
 export const active = (s: Session | undefined): Session | undefined => (s && s.store.held ? s : undefined);
 const NEED_ID_N = "zoom needs id and n (or neither, with chat, for the top lines of that chat)";
 

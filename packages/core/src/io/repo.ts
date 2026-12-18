@@ -21,5 +21,5 @@ export const slugOf = (key: string): string => {
   return `${name}-${createHash("sha256").update(key).digest("hex").slice(0, 12)}`;
 };
 
-/** The folder of one chat under `root` (pi-unii: ~/.pi/agent/unii); the root belongs to the adapter. */
+/** The folder of one chat under `root` (pi adapter: ~/.pi/agent/pygmy); the root belongs to the adapter. */
 export const chatDir = (root: string, key: string): string => join(root, slugOf(key));

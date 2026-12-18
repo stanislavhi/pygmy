@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { ERR_CLASSES, type ErrClass } from "../retry.ts";
 import type { Metric } from "../metrics.ts";
 
-export type Kind = "user" | "unii" | "tool" | "echo" | "work" | "note";
+export type Kind = "user" | "pygmy" | "tool" | "echo" | "work" | "note";
 export interface Msg {
   i: number;
   kind: Kind;
@@ -93,7 +93,7 @@ function truncateTorn(path: string, buf: Buffer, notices: string[]): Buffer {
   if (buf.length === 0 || buf[buf.length - 1] === 10) return buf;
   const keep = buf.lastIndexOf(10) + 1;
   fs.truncateSync(path, keep);
-  notices.push(`unii: cut a torn last line (${buf.length - keep} bytes) from ${path}`);
+  notices.push(`pygmy: cut a torn last line (${buf.length - keep} bytes) from ${path}`);
   return buf.subarray(0, keep);
 }
 
@@ -163,7 +163,7 @@ export class Store {
       }
       fs.rmSync(stale, { force: true });
     }
-    throw new Error("could not take the unii lock");
+    throw new Error("could not take the pygmy lock");
   }
 
   release(): void {
@@ -172,10 +172,10 @@ export class Store {
     fs.rmSync(join(this.dir, "lock"), { force: true });
   }
 
-  /** Throws while a /unii import-all --reset has not finished: the chat on disk is incomplete. */
+  /** Throws while a /pygmy import-all --reset has not finished: the chat on disk is incomplete. */
   checkImportDone(): void {
     if (fs.existsSync(join(this.dir, IMPORT_MARKER)))
-      throw new Error(`an earlier /unii import-all --reset did not finish, so the chat in ${this.dir} is incomplete; unii stays off. Delete that directory to start a new chat (then /unii on and /unii import-all --reset again)`);
+      throw new Error(`an earlier /pygmy import-all --reset did not finish, so the chat in ${this.dir} is incomplete; pygmy stays off. Delete that directory to start a new chat (then /pygmy on and /pygmy import-all --reset again)`);
   }
 
   /** Empty the chat but keep the lock. The marker goes first and is removed last: a crash in between leaves the chat refused. */
@@ -213,7 +213,7 @@ export class Store {
           m = JSON.parse(buf.subarray(off, end).toString("utf8")) as Msg;
           if (!Number.isInteger(m.i) || m.i < 0) throw new Error("bad message id");
         } catch (e: any) {
-          throw new Error(`unii: corrupt log ${path} line ${n}: ${e?.message ?? e}`);
+          throw new Error(`pygmy: corrupt log ${path} line ${n}: ${e?.message ?? e}`);
         }
         this.loc[m.i] = { file, off, len: end - off };
         this.kinds[m.i] = m.kind;
@@ -239,7 +239,7 @@ export class Store {
           out.push(JSON.parse(line));
         } catch (e: any) {
           // a node is derived data: skip it, it is rebuilt
-          this.notices.push(`unii: skipped corrupt node line ${path}:${n + 1}: ${e?.message ?? e}`);
+          this.notices.push(`pygmy: skipped corrupt node line ${path}:${n + 1}: ${e?.message ?? e}`);
         }
       });
     }

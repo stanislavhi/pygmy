@@ -18,14 +18,14 @@ import { freshBash, toLogItems } from "../../../packages/core/src/io/logger.ts";
 import { Compactor } from "../../../packages/core/src/io/compactor.ts";
 import { pickCompactorModel } from "../src/model.ts";
 
-const tmp = () => fs.mkdtempSync(join(os.tmpdir(), "unii-test-"));
+const tmp = () => fs.mkdtempSync(join(os.tmpdir(), "pygmy-test-"));
 let seed = 11;
 const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
 
 // ---- tail -------------------------------------------------------------------------------------------------
 
 test("tail limit holds for all kinds; coverage stays exact after clipping", () => {
-  const kinds = ["user", "unii", "tool", "echo", "work", "note"];
+  const kinds = ["user", "pygmy", "tool", "echo", "work", "note"];
   for (let round = 0; round < 200; round++) {
     const total = 1 + Math.floor(rnd() * 60);
     const msgs = Array.from({ length: total }, (_, i) => {
@@ -61,9 +61,9 @@ test("tail limit holds for all kinds; coverage stays exact after clipping", () =
 
 test("tail: a huge previous turn of any kind is pushed to the view side", () => {
   const sizes = Array.from({ length: 100 }, () => 5000);
-  const s = chooseTail({ total: 100, prevTurnStart: 0, viewEnd: 0, budget: 64 * 1024, minSize: (i) => tailMinSize(i, "unii", sizes[i]) });
+  const s = chooseTail({ total: 100, prevTurnStart: 0, viewEnd: 0, budget: 64 * 1024, minSize: (i) => tailMinSize(i, "pygmy", sizes[i]) });
   assert.ok(s > 0 && s < 100);
-  const items = fitTail(Array.from({ length: 100 - s }, (_, k) => ({ id: s + k, kind: "unii", text: "y".repeat(5000) })), 64 * 1024);
+  const items = fitTail(Array.from({ length: 100 - s }, (_, k) => ({ id: s + k, kind: "pygmy", text: "y".repeat(5000) })), 64 * 1024);
   assert.ok(bytes(renderTail(items)) <= 64 * 1024);
   assert.ok(TAIL_WRAP > 0);
 });
@@ -92,12 +92,12 @@ const settle = () => new Promise((r) => setTimeout(r, 30));
 test("short leaf keeps its kind; two short lines merge as 'kind: a\\nkind: b'; 512 check on the final string", async () => {
   let calls = 0;
   const llm = async () => (calls++, reply([{ type: "text", text: "summary" }]));
-  const { tree, c } = rig([{ kind: "user", text: "hi" }, { kind: "unii", text: "yo" }, { kind: "echo", text: "x".repeat(510) }, { kind: "echo", text: "x".repeat(504) }], llm);
+  const { tree, c } = rig([{ kind: "user", text: "hi" }, { kind: "pygmy", text: "yo" }, { kind: "echo", text: "x".repeat(510) }, { kind: "echo", text: "x".repeat(504) }], llm);
   c.pump();
   await settle();
   assert.equal(tree.get(0, 0)!.text, "user: hi");
-  assert.equal(tree.get(0, 1)!.text, "unii: yo");
-  assert.equal(tree.get(1, 0)!.text, "user: hi\nunii: yo");
+  assert.equal(tree.get(0, 1)!.text, "pygmy: yo");
+  assert.equal(tree.get(1, 0)!.text, "user: hi\npygmy: yo");
   assert.equal(calls >= 1, true, "510 bytes + 'echo: ' goes over 512 and is summarised");
   assert.equal(tree.get(0, 2)!.text, "summary");
   assert.equal(tree.get(0, 3)!.text, "echo: " + "x".repeat(504), "exactly 510 bytes is kept word for word"); // 6 + 504 = 510 <= 512
@@ -184,7 +184,7 @@ test("torn last line is cut on load; later appends stay parseable; corrupt middl
   const dir = tmp();
   const a = new Store(dir);
   a.appendMessage("user", "one");
-  a.appendMessage("unii", "two");
+  a.appendMessage("pygmy", "two");
   const file = join(dir, "main", fs.readdirSync(join(dir, "main"))[0]);
   fs.appendFileSync(file, '{"i":2,"kind":"us'); // crash mid-write
   const b = new Store(dir);
@@ -355,7 +355,7 @@ test("logger: !cmd results and custom messages are logged; !!cmd is not", () => 
 test("logger: zoom and date results log as pointers, other tool results whole", () => {
   const res = (toolName: string, text: string, details?: any, isError = false) =>
     ({ role: "toolResult", toolCallId: "c1", toolName, content: [{ type: "text", text }], details, isError, timestamp: 1 });
-  const old = "message 192 (unii): the table is credit_ar_old";
+  const old = "message 192 (pygmy): the table is credit_ar_old";
   assert.deepEqual(toLogItems(res("zoom", old, { id: 192, n: 16 })), [{ kind: "echo", text: "zoomed 192+16", toolCallId: "c1" }]);
   assert.deepEqual(toLogItems(res("zoom", old, { id: 122, n: 1, page: 2 })), [{ kind: "echo", text: "zoomed 122+1 page 2", toolCallId: "c1" }]);
   assert.deepEqual(toLogItems(res("date", "2026-10-09T10:00:00Z", { id: 9627 })), [{ kind: "echo", text: "date 9627", toolCallId: "c1" }]);
@@ -452,7 +452,7 @@ test("selectImport is idempotent across on/off/on and has a mark per session", (
   };
   assert.equal(run("s1", a), 2);
   assert.equal(run("s1", a), 0); // on again with nothing new
-  const more = [...a, msgEntry(30, "user"), msgEntry(40, "assistant")]; // said while unii was off
+  const more = [...a, msgEntry(30, "user"), msgEntry(40, "assistant")]; // said while pygmy was off
   assert.equal(run("s1", more), 2);
   assert.equal(run("s2", a), 2); // another pi session has its own mark
   assert.equal(run("s1", more), 0);

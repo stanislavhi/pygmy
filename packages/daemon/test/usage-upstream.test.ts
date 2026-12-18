@@ -32,7 +32,7 @@ async function fakeUpstream(status = 200) {
   return { url: `http://127.0.0.1:${(s.address() as AddressInfo).port}`, seen };
 }
 
-test("/usage feeds calibration and the anchor; /end writes one turn metric like pi-unii's", async () => {
+test("/usage feeds calibration and the anchor; /end writes one turn metric", async () => {
   const r = await boot();
   await r.append("cc", msgs(5));
   const c0 = await r.post("/v1/context", { repo: r.repo, ...ctxReq() });

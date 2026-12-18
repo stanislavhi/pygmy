@@ -8,18 +8,18 @@ import { markView } from "../../../packages/core/src/io/cache.ts";
 
 /**
  * The compactor talks LlmMessage / LlmReply (text blocks); pi's messages are structurally those plus fields the registry needs, and a reply is
- * pushed back as the assistant turn of a retry. Both pass through untouched, so the request is what pi-unii sent.
+ * pushed back as the assistant turn of a retry. Both pass through untouched.
  * `sameProvider`: when set, every call checks that the session's provider is still the model's provider.
  */
 export function makeLlm(ctx: ExtensionContext, modelSpec: string, sameProvider: boolean): Llm {
   const [provider, ...rest] = modelSpec.split("/");
   const model = ctx.modelRegistry.find(provider, rest.join("/"));
-  if (!model) throw new Error(`unii: compactor model not found: ${modelSpec}`);
+  if (!model) throw new Error(`pygmy: compactor model not found: ${modelSpec}`);
   const levels = getSupportedThinkingLevels(model) as string[];
   return async (system, messages, signal, opts) => {
     const reasoning = pickThinking(levels, thinkingFor(opts?.job ?? "leaf")) as any;
     if (providerMismatch(ctx.model?.provider, model.provider, sameProvider))
-      throw new PauseError("provider_mismatch", "compactor paused: session provider differs from the compactor model's (pass --unii-model to choose)");
+      throw new PauseError("provider_mismatch", "compactor paused: session provider differs from the compactor model's (pass --pygmy-model to choose)");
     const stream = ctx.modelRegistry.streamSimple(
       model,
       { systemPrompt: system, messages: messages as any },

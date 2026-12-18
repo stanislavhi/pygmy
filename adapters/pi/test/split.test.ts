@@ -77,7 +77,7 @@ test("markView split: empty prefix: no prefix mark, view marked", () => {
 
 const limits: Limits = { tailBytes: 3000, turnBytes: 100_000, viewHigh: 1500, viewLow: 800, model: "p/m", pinProvider: true, concurrency: 8 };
 const mk = () => async () => ({ role: "assistant", content: [{ type: "text", text: "sum" }], stopReason: "stop" }) as any;
-const tmp = () => fs.mkdtempSync(join(os.tmpdir(), "unii-split-"));
+const tmp = () => fs.mkdtempSync(join(os.tmpdir(), "pygmy-split-"));
 const msgEntry = (id: string, ts: string, message: any) => ({ type: "message", id, timestamp: ts, message });
 const fakeCtx = (branch: () => any[], projection?: () => any[]): any => ({
   cwd: "/x",
@@ -135,7 +135,7 @@ test("Session split context: prefix as pi built it, then view with post-boundary
   assert.equal(out[1], OLD[1]);
   const view = text(out[2]);
   assert.match(view, /<recent>[\s\S]*TURN1-user[\s\S]*TURN1-answer[\s\S]*<\/recent>/);
-  assert.doesNotMatch(view, /OLD-/, "nothing from before the boundary is in the unii view");
+  assert.doesNotMatch(view, /OLD-/, "nothing from before the boundary is in the pygmy view");
   assert.equal(out[3], u2);
   assert.equal(out.length, 4, "turn 1 is in the view, not repeated raw");
   assert.equal(s.viewHead(), (out[2] as any).content[0].text);
