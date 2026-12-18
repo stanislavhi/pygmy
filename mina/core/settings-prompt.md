@@ -32,7 +32,7 @@ Invariants:
 
 `promptFor({ agentName, docs, historySearch, crossChat })` (`packages/core/src/prompt.ts:15`) builds the system prompt; the summarizer gets the same prompt plus `leafTask` (`:151`), `mergeTask` (`:161`), `tooLong` (`:174`).
 
-- `agentName` (default `Pygmy`) replaces the name; the rendered assistant label is its lowercase. Stored kind stays `unii`.
+- `agentName` (default `Pygmy`) replaces the name; the rendered assistant label is its lowercase. Stored kind stays `pygmy`.
 - The docs sentence is present only when `<repo>/mina/mina-map.md` exists (`DOCS_MAP_PATH`, `packages/core/src/docs.ts:4`; cap 16 KB). This repository's own `mina/` therefore turns it on for pygmy's chat about itself.
 - The history-search line is present only when `historySearch` is set; `crossChat` (pi only) adds the `chats` wording.
-- `PI_UNII_SETTINGS` (`packages/core/src/prompt.ts:148`): the pi adapter's options (agent Unii, docs, chats line), no history-search command; pygmy ships no third-party tool name. Hashes in `packages/core/test/prompt.test.ts` pin the texts.
+- `PI_SETTINGS` (`packages/core/src/prompt.ts:148`): the pi adapter's options (agent Pygmy, docs, chats line), no history-search command; pygmy ships no third-party tool name. Hashes in `packages/core/test/prompt.test.ts` pin the texts.

@@ -23,7 +23,7 @@ Index of all Mina files for pygmy. Read this first; load only what the task need
 - [daemon/cli.md](daemon/cli.md) — `pygmy` commands, flags, launch overrides — read when adding or changing a CLI command or flag.
 
 ## adapters/
-- [adapters/pi.md](adapters/pi.md) — pi extension contract, files, switch and rollback — read when changing `adapters/pi` or after a pi update.
+- [adapters/pi.md](adapters/pi.md) — pi extension contract, read-only side sessions, files, install — read when changing `adapters/pi` or after a pi update.
 
 ## tmp/ (untracked, never authoritative)
 Scratchpads, handovers, plans.

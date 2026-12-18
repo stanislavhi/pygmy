@@ -23,7 +23,7 @@ flowchart TB
 - Repo: `PYGMY_REPO` (pins all sessions), else header `x-pygmy-repo`, else the working-directory line (`detectRepo` `packages/daemon/src/proxy.ts:37`).
 - Message order `system-first` (default): reminders before the turn, one merged system message, `assistant("(context loaded)")`, then docs map + view + pins + tail + turn start, then the turn's raw messages (`buildRewrite` `packages/daemon/src/anthropic.ts:318`). The API rejects a `role:system` message not followed by an assistant message or last.
 - Cache marks: at most 4, all with Claude Code's TTL (`1h`): merged system message, last view block, last tail block, one of Claude Code's own.
-- Logging to the chat follows pi-unii's `toLogItems`: no thinking, no `<system-reminder>`, no `role:system`; `pygmy zoom|date` results as pointers. Keys `tu:`/`tr:` for tool calls, else a sha1 chain from the session id (`chainSeed` `:86`, `turnId` `:106`).
+- Logging to the chat follows the core `toLogItems`: no thinking, no `<system-reminder>`, no `role:system`; `pygmy zoom|date` results as pointers. Keys `tu:`/`tr:` for tool calls, else a sha1 chain from the session id (`chainSeed` `:86`, `turnId` `:106`).
 - Fail open: daemon unreachable, slower than `PYGMY_PROXY_TIMEOUT_MS`, `fits:false`, over the window or past `PYGMY_PROXY_PLAN_MS` → `buildFallback` (`:403`), newest messages that fit; if even that does not fit, the request goes unchanged.
 
 ## Reusable helpers

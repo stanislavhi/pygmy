@@ -8,24 +8,26 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 - Project knowledge for coding agents: `mina/` (summary, architecture, terminology, practices, build-test, one file per boundary, `mina-map.md`), the Mina method in `.agents/MINA.md`, `AGENTS.md` and `CLAUDE.md`. `mina/tmp/` is git-ignored. With `mina/mina-map.md` present, pygmy's own chat about this repository shows the docs map and the docs sentence.
 - **Cross-chat recall (pi adapter)**: a session can read the chats of other repos, read-only.
-  - New tool `chats`: one line per chat under `~/.pi/agent/unii` with its message count, first and last date, a live owner pid and `(this chat)`.
+  - New tool `chats`: one line per chat under `~/.pi/agent/pygmy` with its message count, first and last date, a live owner pid and `(this chat)`.
   - `zoom` and `date` take an optional `chat` (a slug, a unique name without the 12 hex, or the absolute path of a repo or worktree). Without `id` and `n`, `zoom` returns the top lines of that chat (its message count split into the largest aligned nodes), the entry point for drilling down. Every result starts with `chat <slug>:`; a follow-up call must pass the same `chat`. They work without this process holding its own chat lock. `pin` and `unpin` stay own-chat only.
   - `packages/core/src/io/reader.ts`: a reader that never writes, truncates, chmods, locks or creates anything. A last line without a newline (an append in progress) and corrupt node lines are skipped in memory only. It caches per chat on file names, sizes, mtimes and inodes, and returns a message only when its stored id is the requested one (a file rewritten to the same size cannot hand back another message). The owner's `Store` is not used for this: it cuts a torn last line.
-  - A chat being rebuilt (`/unii import-all --reset`, the `import-in-progress` marker) shows `import in progress (partial)` in the `chats` line and in every result header.
+  - A chat being rebuilt (`/pygmy import-all --reset`, the `import-in-progress` marker) shows `import in progress (partial)` in the `chats` line and in every result header.
   - A corrupt line in the middle of another chat's log leaves a gap: that id is "not found", the count and its neighbours stay.
   - A recall result from another chat is logged as a pointer naming the chat, never as text.
-  - `PromptOptions.crossChat` (default false; true in `PI_UNII_SETTINGS`) words the prompt line: `chats` for other repos' chats, the history search for history before unii, repos without a chat and exact phrases. The Claude Code proxy keeps the old wording.
+  - `PromptOptions.crossChat` (default false; true in `PI_SETTINGS`) words the prompt line: `chats` for other repos' chats, the history search for history before pygmy, repos without a chat and exact phrases. The Claude Code proxy keeps the old wording.
   - `zoom`: `id` and `n` are optional in the pi tool schema (needed for the top lines); without `chat` they are still required and an error says so.
+- **Read-only side sessions (pi adapter)**: a second pi in a repo whose chat another live process holds starts read-only instead of turning pygmy off; `--pygmy-read` asks for it on purpose. It sends a frozen snapshot of the chat (the owner's view, coarse lines for what follows, the pins; at most 256 KB) in the system prompt, keeps pi's own messages and compaction, writes nothing to the chat, and reads it through `zoom`, `date` and `chats`; `pin` and `unpin` are refused. `/pygmy` shows the owner's pid; `/pygmy on` takes the chat once the owner has ended. Not tried live yet.
 
 ### Changed
 
-- **No parity with pi-unii.** pygmy is a standalone project: the parity tests against pi-unii (`packages/daemon/test/parity*.test.ts`, `adapters/pi/test/parity.test.ts`, `store-compat.test.ts`), the phase B gate (`npm run gate:phase-b`) and `PYGMY_PARITY_PI_UNII` are removed. Later pi-unii changes are not followed, and store compatibility with pi-unii is no longer tested.
-- **pi adapter: no history-search line by default.** The prompt no longer names a third-party search tool. Set `PYGMY_HISTORY_SEARCH` to a command with `{q}` (for example `notes search "{q}" --json`) to get the line back. `PI_UNII_SETTINGS.historySearch` is now empty.
-- **pi adapter: worktree names come from git.** Session markers and the `/unii import-all` dry run name a worktree by the basename of the git worktree that holds the session's directory (`git worktree list`), instead of a fixed worktree folder layout. A session whose directory is gone and that git no longer lists is skipped as `unresolved`.
+- **Standalone naming.** Everything is named pygmy: the pi flags (`--pygmy`, `--pygmy-*`), the pi command (`/pygmy`), the pi chat folder (`~/.pi/agent/pygmy`), `PYGMY_PI_AUTO`, `PYGMY_DEBUG_PAYLOAD_FILE`, `PI_SETTINGS` and `PI_PROMPT`, and the stored kind of the assistant's messages (`pygmy`). Chats in an earlier folder are not read or moved; a daemon chat written by 0.1.0 keeps the assistant kind it was written with and shows it under that name (no migration; 0.1.0 was not used in real sessions). The pi adapter's agent name is `Pygmy`.
+- **Removed:** the external comparison tests and their gate script, and the start-up refusal of the earlier variable names. The suite tests pygmy alone.
+- **pi adapter: no history-search line by default.** The prompt no longer names a third-party search tool. Set `PYGMY_HISTORY_SEARCH` to a command with `{q}` (for example `notes search "{q}" --json`) to get the line back. `PI_SETTINGS.historySearch` is empty.
+- **pi adapter: worktree names come from git.** Session markers and the `/pygmy import-all` dry run name a worktree by the basename of the git worktree that holds the session's directory (`git worktree list`), instead of a fixed worktree folder layout. A session whose directory is gone and that git no longer lists is skipped as `unresolved`.
 
 ## [0.1.0] - 2026-11-27
 
-First version as a standalone project. The engine was first built as the pi extension pi-unii; this version adds a daemon, a Claude Code proxy, a CLI and a pi adapter around it.
+First version. The engine, with a daemon, a Claude Code proxy, a CLI and a pi adapter around it.
 
 ### Added
 
@@ -50,7 +52,7 @@ First version as a standalone project. The engine was first built as the pi exte
   - Retry chain on a 400 (another placement, then the window-bounded fallback). Fails open when the daemon does not answer.
   - Request recorder (`PYGMY_PROXY_RECORD`).
 - **CLI `pygmy`**: `ensure [--proxy]`, `proxy`, `claude` (starts the daemon and the proxy, then runs `claude` through it with auto-compaction off), `status`, `zoom`, `date`, `pin`, `unpin`, `pins`.
-- **pi adapter (`adapters/pi`)**: pi-unii's extension on `packages/core`, with the same flags, commands, tools and store (`~/.pi/agent/unii`). Parity tests compare its context, summarizer requests and files with pi-unii byte for byte.
+- **pi adapter (`adapters/pi`)**: the engine inside pi, with its own flags, command, recall tools and chat store.
 - MIT license (`LICENSE`).
 - Icons: `assets/pygmy-app-icon.*` (16 to 512 px) and `assets/pygmy-project-icon.*` (256 and 512 px).
 

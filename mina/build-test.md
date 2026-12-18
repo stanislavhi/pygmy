@@ -24,7 +24,7 @@ Count on 2026-12-18: 457 tests pass, 0 skipped.
 ## Test strategy
 
 - Unit and integration tests with `node:test`, next to each package: `packages/core/test`, `packages/daemon/test`, `adapters/pi/test`.
-- No model calls: a fake summarizer, a fake HTTP upstream on 127.0.0.1, Unix sockets, temp directories; tests never touch `~/.pygmy` or the real `~/.pi/agent/unii`.
+- No model calls: a fake summarizer, a fake HTTP upstream on 127.0.0.1, Unix sockets, temp directories; tests never touch `~/.pygmy` or the real `~/.pi/agent/pygmy`.
 - Request-shape fixtures: `packages/daemon/test/fixtures/cc-<version>-recorded.jsonl`, one redacted recording per checked Claude Code release (procedure in `CONTRIBUTING.md`).
 - The pi adapter is tested on a fake pi (`adapters/pi/test/rig.ts`) with stubs in `adapters/pi/test/stubs`.
 - CI: `.github/workflows/test.yml`, `npm test` on Ubuntu and macOS (Node from `.nvmrc`) on every push and pull request, green on both since 2026-11-27.
